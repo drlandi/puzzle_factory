@@ -24,3 +24,13 @@ timestamp,role,model,task,run,attempts,visible_ok,hidden_ok,hidden_passed,hidden
 2026-11-29T21:56:31+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,3,1,True,True,11,0,False,True,1350,799,0.001536,4.5,
 2026-11-29T21:56:36+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,4,1,True,True,11,0,False,True,1350,748,0.001460,5.2,
 2026-11-29T21:56:40+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,5,1,True,True,11,0,False,True,1350,628,0.001280,3.9,
+2026-11-29T22:11:00+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t4_solver,1,1,True,True,12,0,False,True,1679,333,0.000920,3.9,ruff: I001x1
+2026-11-29T22:11:05+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t4_solver,2,1,True,True,12,0,False,True,1679,420,0.001050,5.0,ruff: I001x1
+2026-11-29T22:11:10+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t4_solver,3,1,True,True,12,0,False,True,1679,366,0.000969,5.3,ruff: I001x1
+2026-11-29T22:11:14+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t4_solver,4,1,True,True,12,0,False,True,1679,367,0.000971,4.2,ruff: I001x1
+2026-11-29T22:11:19+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t4_solver,5,1,True,True,12,0,False,True,1679,351,0.000947,4.5,ruff: I001x1
+2026-11-29T22:11:23+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,1,1,True,True,11,0,False,True,1350,573,0.001197,4.1,ruff: I001x1 SIM102x1
+2026-11-29T22:11:28+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,2,1,True,True,11,0,False,True,1350,801,0.001539,5.3,ruff: I001x1
+2026-11-29T22:11:32+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,3,1,True,True,11,0,False,True,1350,684,0.001364,4.2,ruff: I001x1
+2026-11-29T22:11:37+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,4,1,True,True,11,0,False,True,1350,816,0.001562,5.0,ruff: F841x1 I001x1
+2026-11-29T22:11:41+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,5,1,True,True,11,0,False,True,1350,607,0.001248,4.2,ruff: I001x1
