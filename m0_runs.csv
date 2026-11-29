@@ -34,3 +34,13 @@ timestamp,role,model,task,run,attempts,visible_ok,hidden_ok,hidden_passed,hidden
 2026-11-29T22:11:32+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,3,1,True,True,11,0,False,True,1350,684,0.001364,4.2,ruff: I001x1
 2026-11-29T22:11:37+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,4,1,True,True,11,0,False,True,1350,816,0.001562,5.0,ruff: F841x1 I001x1
 2026-11-29T22:11:41+00:00,builder_gemini_lite,gemini-3.1-flash-lite,t5_deadlock,5,1,True,True,11,0,False,True,1350,607,0.001248,4.2,ruff: I001x1
+2026-11-29T22:15:06+00:00,builder_haiku,claude-haiku-5-5,t4_solver,1,1,True,True,12,0,True,True,2153,1797,0.001114,10.3,
+2026-11-29T22:15:16+00:00,builder_haiku,claude-haiku-5-5,t4_solver,2,1,True,True,12,0,True,True,2153,1592,0.001012,10.2,
+2026-11-29T22:15:27+00:00,builder_haiku,claude-haiku-5-5,t4_solver,3,1,True,True,12,0,True,True,2153,1662,0.001047,10.6,
+2026-11-29T22:15:39+00:00,builder_haiku,claude-haiku-5-5,t4_solver,4,1,True,True,12,0,True,True,2153,2014,0.001223,11.9,
+2026-11-29T22:15:48+00:00,builder_haiku,claude-haiku-5-5,t4_solver,5,1,True,True,12,0,True,True,2153,1379,0.000905,9.0,
+2026-11-29T22:15:58+00:00,builder_haiku,claude-haiku-5-5,t5_deadlock,1,1,True,True,11,0,True,True,1792,1677,0.001018,10.2,
+2026-11-29T22:16:09+00:00,builder_haiku,claude-haiku-5-5,t5_deadlock,2,1,True,True,11,0,True,True,1792,1716,0.001038,11.4,
+2026-11-29T22:16:18+00:00,builder_haiku,claude-haiku-5-5,t5_deadlock,3,1,True,True,11,0,True,True,1792,1322,0.000841,8.7,
+2026-11-29T22:16:31+00:00,builder_haiku,claude-haiku-5-5,t5_deadlock,4,1,True,True,11,0,True,True,1792,1697,0.001028,12.7,
+2026-11-29T22:16:41+00:00,builder_haiku,claude-haiku-5-5,t5_deadlock,5,1,True,True,11,0,True,True,1792,1526,0.000943,10.1,
