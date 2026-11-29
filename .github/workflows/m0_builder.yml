@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       role:
-        description: "Role name from config/m0.toml"
+        description: "Role from config/m0.toml: builder_deepseek, builder_haiku or builder_gemini_lite"
         default: "builder_deepseek"
       tasks:
         description: "Comma-separated task names"
@@ -38,6 +38,8 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ github.token }}
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       IN_ROLE: ${{ inputs.role }}
       IN_TASKS: ${{ inputs.tasks }}
       IN_RUNS: ${{ inputs.runs }}

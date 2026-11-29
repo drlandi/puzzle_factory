@@ -312,7 +312,7 @@ def main(
     def new_router() -> Router:
         if router_factory is not None:
             return router_factory()
-        return build_router(args.config, args.prices, args.cost_log)
+        return build_router(args.config, args.prices, args.cost_log, only_role=args.role)
 
     results: list[RunResult] = []
     stopped = False

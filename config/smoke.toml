@@ -11,8 +11,29 @@ kind = "openai_compat"
 base_url = "https://api.deepseek.com"
 api_key_env = "DEEPSEEK_API_KEY"
 
+[providers.anthropic]
+kind = "anthropic"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[providers.gemini]
+kind = "gemini"
+api_key_env = "GEMINI_API_KEY"
+
 [roles.smoke]
 provider = "deepseek"
 model = "deepseek-flash"
 family = "deepseek"
+max_output_tokens = 256
+
+# First real call to a new provider goes through here, so adapter bugs show up for a fraction of a cent.
+[roles.smoke_anthropic]
+provider = "anthropic"
+model = "claude-haiku-5-5"
+family = "anthropic"
+max_output_tokens = 256
+
+[roles.smoke_gemini]
+provider = "gemini"
+model = "gemini-3.1-flash-lite"
+family = "google"
 max_output_tokens = 256

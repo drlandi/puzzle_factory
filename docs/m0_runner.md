@@ -47,3 +47,19 @@ The cap is checked **before each run**, so one run can overshoot it by at most o
 5. **Thinking mode:** deepseek-flash reasons by default and bills hidden reasoning tokens as output. The output cap is 8192 tokens. If the logged tokens disagree with DeepSeek's Usage page, fix the adapter before trusting cost numbers.
 6. **Tiny samples:** 3 tasks x a few runs is a smoke-level benchmark, not statistics. Report spreads, not just averages.
 7. **The 70 percent threshold** is applied to run-level hidden-test success (all hidden tests of a task must pass for the run to count as accepted).
+
+
+## Candidates (added 2026-11-29)
+
+| Role | Model | Price (per Mtok in/out) | Notes |
+|---|---|---|---|
+| builder_deepseek | deepseek-flash | 0.30 / 1.20 | peak, cache-miss price (overestimate) |
+| builder_haiku | claude-haiku-5-5 | 0.10 / 0.50 | prompts over 100K tokens cost 5x; ours are far below |
+| builder_gemini_lite | gemini-3.1-flash-lite | 0.25 / 1.50 | free tier charges $0 really; we log the paid price as a virtual cost |
+
+A run builds only the provider of the role it was asked for, so it needs only that provider's key.
+Prices for Haiku and Gemini were taken from third-party pages and search snippets, not read on the
+official pages by a human: compare them before trusting the cost numbers. Google changes several
+Gemini prices on 2026-12-01. Gemini free-tier prompts may be used by Google to improve products.
+First contact with a new provider: run the "Smoke test" workflow with role `smoke_anthropic` or
+`smoke_gemini` before any benchmark run.

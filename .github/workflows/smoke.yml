@@ -7,6 +7,10 @@ name: Smoke test
 # Safety: the job runs only on `main`, so the secret is never exposed to unreviewed code.
 on:
   workflow_dispatch:
+    inputs:
+      role:
+        description: "Role from config/smoke.toml: smoke (DeepSeek), smoke_anthropic or smoke_gemini"
+        default: "smoke"
 
 permissions:
   contents: write        # push the cost log to the "cost-log" branch only
@@ -23,6 +27,9 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ github.token }}
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      IN_ROLE: ${{ inputs.role }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,6 +43,7 @@ jobs:
           set +e
           python -m factory.cli smoke \
             --ref smoke \
+            --role "$IN_ROLE" \
             --config config/smoke.toml \
             --output "$RUNNER_TEMP/smoke.md" \
             --cost-log "$RUNNER_TEMP/cost_log/costs.csv"
