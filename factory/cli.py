@@ -2,6 +2,10 @@
 
     python -m factory.cli review --ref pr-12 --input diff.txt --output review.md --cost-log costs.csv
     python -m factory.cli build  --ref issue-7 --input issue.md --output build.md --cost-log costs.csv
+    python -m factory.cli smoke  --ref smoke --output smoke.md --cost-log costs.csv --config config/smoke.toml
+
+`smoke` makes one tiny call (a few dozen tokens) to the role "smoke" to prove that a real provider,
+its price entry and the cost log work together. It needs no --input.
 
 Both commands read a text file, make exactly one model call through the router (so the budget
 guard and the cost log always apply), and write a markdown comment to --output.
@@ -29,6 +33,8 @@ BUILD_SYSTEM = (
     "files to change, tests to add, risks. Do not write code yet."
 )
 
+SMOKE_PROMPT = "Reply with the single word OK."
+
 EXIT_OK = 0
 EXIT_ERROR = 2
 EXIT_REFUSED = 3
@@ -55,7 +61,9 @@ def footer(done: Completion) -> str:
 def run_command(
     router: Router, command: str, *, ref: str, text: str
 ) -> Completion:
-    """One model call for `review` (reviewer role) or `build` (builder role)."""
+    """One model call: `review` -> reviewer role, `build` -> builder role, `smoke` -> smoke role."""
+    if command == "smoke":
+        return router.call("smoke", SMOKE_PROMPT, ref=ref)
     if command == "review":
         return router.call("reviewer", "Review this diff:\n\n" + text, ref=ref, system=REVIEW_SYSTEM)
     return router.call("builder", "Issue:\n\n" + text, ref=ref, system=BUILD_SYSTEM)
@@ -63,18 +71,20 @@ def run_command(
 
 def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int:
     parser = argparse.ArgumentParser(prog="factory.cli")
-    parser.add_argument("command", choices=["review", "build"])
+    parser.add_argument("command", choices=["review", "build", "smoke"])
     parser.add_argument("--ref", required=True, help="e.g. pr-12 or issue-7 (goes in the cost log)")
-    parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--input", type=Path, help="required for review and build")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--cost-log", required=True, type=Path)
     parser.add_argument("--config", type=Path, default=ROOT / "config" / "roles.toml")
     parser.add_argument("--prices", type=Path, default=ROOT / "config" / "prices.toml")
     args = parser.parse_args(argv)
+    if args.command != "smoke" and args.input is None:
+        parser.error(f"--input is required for {args.command}")
 
     try:
         active = router or build_router(args.config, args.prices, args.cost_log)
-        text = read_limited(args.input)
+        text = "" if args.command == "smoke" else read_limited(args.input)
         done = run_command(active, args.command, ref=args.ref, text=text)
     except (BudgetExceededError, RunLimitExceededError) as error:
         args.output.write_text(

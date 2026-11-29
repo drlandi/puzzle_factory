@@ -1,0 +1,51 @@
+name: Smoke test
+
+# Manual only: you press "Run workflow". Makes ONE tiny call (a few dozen tokens, a fraction of a
+# cent) to the real DeepSeek model, logs the cost on the cost-log branch and prints it in the run
+# summary. Purpose: prove that the secret, the price entry and the cost log work together.
+#
+# Safety: the job runs only on `main`, so the secret is never exposed to unreviewed code.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write        # push the cost log to the "cost-log" branch only
+
+concurrency:
+  group: factory-cost-log
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: One tiny call to the real model
+        run: |
+          bash scripts/cost_log.sh fetch "$RUNNER_TEMP/cost_log"
+          set +e
+          python -m factory.cli smoke \
+            --ref smoke \
+            --config config/smoke.toml \
+            --output "$RUNNER_TEMP/smoke.md" \
+            --cost-log "$RUNNER_TEMP/cost_log/costs.csv"
+          status=$?
+          set -e
+          bash scripts/cost_log.sh publish "$RUNNER_TEMP/cost_log" "cost log: smoke test"
+          {
+            echo "### Smoke test"
+            cat "$RUNNER_TEMP/smoke.md"
+            echo
+            echo "Now compare with the balance change on platform.deepseek.com (Usage page)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status

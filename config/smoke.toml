@@ -1,0 +1,18 @@
+# Used ONLY by the manual "Smoke test" workflow: one tiny call to a real provider.
+# The normal roles live in roles.toml (still all mock until the M0 benchmark is done).
+
+[budget]
+warn_usd = "15.00"
+stop_usd = "20.00"
+max_tokens_per_run = 2000   # a smoke run can never use more than this
+
+[providers.deepseek]
+kind = "openai_compat"
+base_url = "https://api.deepseek.com"
+api_key_env = "DEEPSEEK_API_KEY"
+
+[roles.smoke]
+provider = "deepseek"
+model = "deepseek-flash"
+family = "deepseek"
+max_output_tokens = 256
