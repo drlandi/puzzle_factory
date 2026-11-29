@@ -92,3 +92,11 @@ timestamp,issue_or_pr,role,model,input_tokens,output_tokens,cost_usd
 2026-11-29T23:15:49+00:00,m0-review-reviewer_deepseek-bug_is_won_any-r1,reviewer_deepseek,deepseek-flash,1518,652,0.001238
 2026-11-29T23:15:57+00:00,m0-review-reviewer_deepseek-clean_inside_refactor-r1,reviewer_deepseek,deepseek-flash,1520,1313,0.002032
 2026-11-29T23:16:39+00:00,m0-review-reviewer_deepseek-clean_solver_tuple_moves-r1,reviewer_deepseek,deepseek-flash,1582,6134,0.007836
+2026-11-29T23:18:24+00:00,m0-review-reviewer_haiku-bug_push_into_box-r1,reviewer_haiku,claude-haiku-5-5,2027,753,0.000580
+2026-11-29T23:18:27+00:00,m0-review-reviewer_haiku-bug_undo_stores_new_state-r1,reviewer_haiku,claude-haiku-5-5,2282,612,0.000535
+2026-11-29T23:18:30+00:00,m0-review-reviewer_haiku-bug_not_shortest-r1,reviewer_haiku,claude-haiku-5-5,2131,501,0.000464
+2026-11-29T23:18:35+00:00,m0-review-reviewer_haiku-bug_dead_squares_ignores_player_side-r1,reviewer_haiku,claude-haiku-5-5,2015,898,0.000651
+2026-11-29T23:18:40+00:00,m0-review-reviewer_haiku-bug_parse_swaps_row_col-r1,reviewer_haiku,claude-haiku-5-5,1732,1006,0.000677
+2026-11-29T23:18:43+00:00,m0-review-reviewer_haiku-bug_is_won_any-r1,reviewer_haiku,claude-haiku-5-5,2035,474,0.000441
+2026-11-29T23:18:48+00:00,m0-review-reviewer_haiku-clean_inside_refactor-r1,reviewer_haiku,claude-haiku-5-5,2036,831,0.000620
+2026-11-29T23:18:57+00:00,m0-review-reviewer_haiku-clean_solver_tuple_moves-r1,reviewer_haiku,claude-haiku-5-5,2140,1621,0.001025

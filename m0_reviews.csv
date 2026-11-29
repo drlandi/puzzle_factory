@@ -7,3 +7,11 @@ timestamp,role,model,case,kind,run,verdict,flagged,located,input_tokens,output_t
 2026-11-29T23:15:49+00:00,reviewer_deepseek,deepseek-flash,bug_is_won_any,bug,1,REQUEST CHANGES,True,True,1518,652,0.001238,4.5
 2026-11-29T23:15:57+00:00,reviewer_deepseek,deepseek-flash,clean_inside_refactor,clean,1,APPROVE,False,False,1520,1313,0.002032,8.3
 2026-11-29T23:16:39+00:00,reviewer_deepseek,deepseek-flash,clean_solver_tuple_moves,clean,1,APPROVE,False,False,1582,6134,0.007836,41.7
+2026-11-29T23:18:24+00:00,reviewer_haiku,claude-haiku-5-5,bug_push_into_box,bug,1,REQUEST CHANGES,True,True,2027,753,0.000580,4.3
+2026-11-29T23:18:27+00:00,reviewer_haiku,claude-haiku-5-5,bug_undo_stores_new_state,bug,1,REQUEST CHANGES,True,True,2282,612,0.000535,3.6
+2026-11-29T23:18:30+00:00,reviewer_haiku,claude-haiku-5-5,bug_not_shortest,bug,1,REQUEST CHANGES,True,True,2131,501,0.000464,2.9
+2026-11-29T23:18:35+00:00,reviewer_haiku,claude-haiku-5-5,bug_dead_squares_ignores_player_side,bug,1,REQUEST CHANGES,True,True,2015,898,0.000651,4.7
+2026-11-29T23:18:40+00:00,reviewer_haiku,claude-haiku-5-5,bug_parse_swaps_row_col,bug,1,REQUEST CHANGES,True,True,1732,1006,0.000677,5.0
+2026-11-29T23:18:43+00:00,reviewer_haiku,claude-haiku-5-5,bug_is_won_any,bug,1,REQUEST CHANGES,True,True,2035,474,0.000441,3.8
+2026-11-29T23:18:48+00:00,reviewer_haiku,claude-haiku-5-5,clean_inside_refactor,clean,1,APPROVE,False,False,2036,831,0.000620,4.4
+2026-11-29T23:18:57+00:00,reviewer_haiku,claude-haiku-5-5,clean_solver_tuple_moves,clean,1,REQUEST CHANGES,True,False,2140,1621,0.001025,9.2
