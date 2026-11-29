@@ -19,6 +19,10 @@ On GitHub, run it from Actions -> "M0 builder benchmark" -> Run workflow (branch
 | T1 parse | `parse.py` (`parse_level`) | `state.py` |
 | T2 move | `moves.py` (`apply_move`, `is_won`) | `state.py`, `parse.py` (reference) |
 | T3 undo | `undo.py` (`Game`) | `state.py`, `parse.py`, `moves.py` (references) |
+| T4 solver | `solver.py` (`solve`: a shortest solution, `""` if already won, `None` if unsolvable) | `state.py`, `parse.py`, `moves.py` (references) |
+| T5 deadlock | `deadlock.py` (`dead_squares`, `is_deadlocked`) | `state.py`, `parse.py` |
+
+T1 to T3 are the easy tier: the first real run (DeepSeek flash, 2026-11-29) passed all three on the first attempt, so they cannot tell models apart (a ceiling effect). T4 and T5 are the harder tier, added so that candidates can be separated: T4 needs a correct breadth-first search with the right notion of state; T5 needs a precise reading of a geometric definition (which cells a box can never leave).
 
 Each task has `task.md`, `test_visible.py` and `test_hidden.py` under `m0/tasks/<task>/`. Reference solutions live in `m0/reference/` and are tested against both test files.
 
@@ -32,7 +36,7 @@ The cap is checked **before each run**, so one run can overshoot it by at most o
 
 ## How we know the hidden tests are worth anything
 
-`tests/m0/test_tasks.py` takes each reference solution, applies 19 one-line mistakes (push two boxes, swapped row/column, undo that does not pop, history shared between games, ...) and requires the hidden tests to fail on every one. Writing this test found a real gap (a swapped row/column for the player went unnoticed) which is now covered.
+`tests/m0/test_tasks.py` takes each reference solution, applies 31 realistic mistakes (push two boxes, swapped row/column, undo that does not pop, history shared between games, a solver that remembers only the player's position, depth-first search that returns a longer solution, ignoring where the player must stand, ...) and requires the hidden tests to fail on every one. Writing this test found a real gap (a swapped row/column for the player went unnoticed) which is now covered.
 
 ## Known limitations (honest list)
 

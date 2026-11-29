@@ -20,7 +20,13 @@ from m0.run import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-REF = {"t1_parse": "parse.py", "t2_move": "moves.py", "t3_undo": "undo.py"}
+REF = {
+    "t1_parse": "parse.py",
+    "t2_move": "moves.py",
+    "t3_undo": "undo.py",
+    "t4_solver": "solver.py",
+    "t5_deadlock": "deadlock.py",
+}
 
 
 def reference(task: str) -> str:
@@ -157,7 +163,7 @@ def test_all_three_tasks_in_one_invocation(tmp_path: Path) -> None:
     rows = read_rows(tmp_path / "runs.csv")
     assert [r["task"] for r in rows] == list(TASKS)
     assert all(r["hidden_ok"] == "True" for r in rows)
-    assert provider.calls == 3
+    assert provider.calls == len(TASKS)
 
 
 def test_extract_code_variants() -> None:
