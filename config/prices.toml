@@ -15,3 +15,16 @@ output_per_mtok = "3.00"
 [models."mock-strong"]
 input_per_mtok = "2.00"
 output_per_mtok = "10.00"
+
+# --- Real prices ---------------------------------------------------------------------------
+# DeepSeek "deepseek-flash" (DeepSeek-V4.1-Flash, served under this id since 2026-09-10).
+# Recorded 2026-11-29 from several third-party price pages that agree with each other; the
+# official page (platform.deepseek.com -> Pricing) could not be opened in the session that wrote
+# this. HUMAN CHECK: compare these numbers with the official page before relying on them.
+# We deliberately record the PEAK-hours CACHE-MISS input price and the peak output price.
+# Off-peak hours cost half and cache hits are far cheaper, so the router can only OVERestimate
+# the cost, never underestimate it. The smoke test compares the logged cost with the real
+# balance change on platform.deepseek.com.
+[models."deepseek-flash"]
+input_per_mtok = "0.30"
+output_per_mtok = "1.20"

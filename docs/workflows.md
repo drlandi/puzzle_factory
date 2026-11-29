@@ -6,7 +6,17 @@
 | `reviewer.yml` | a PR is opened, updated or reopened | One reviewer-role model call on the PR diff, posts a comment with the cost. |
 | `builder.yml` | you add the label `approved` to an issue | One builder-role model call, posts an implementation **plan** as a comment. It does not write code or open PRs yet. |
 
-Both factory workflows use the **mock** provider until milestone M0 chooses real models, so they cannot spend money yet.
+| `smoke.yml` | you press **Run workflow** (manual only, `main` only) | One tiny call (a few dozen tokens) to the real `deepseek-flash` model using the `DEEPSEEK_API_KEY` secret. Logs the cost and prints it in the run summary. |
+
+The reviewer and builder workflows use the **mock** provider until milestone M0 chooses real models, so they cannot spend money. Only `smoke.yml` touches a real provider, and only when you start it by hand.
+
+## Smoke test: what it proves and what it does not
+
+It proves that the secret, the price entry in `config/prices.toml` and the cost log work together on a real provider. After it runs, compare the logged cost (run summary, or `costs.csv` on the `cost-log` branch) with the balance change on platform.deepseek.com -> Usage. A tiny call costs a fraction of a cent, so compare the *tokens* too.
+
+It does not prove model quality (that is the M0 benchmark), and it does not prove that thinking-mode token counts match: DeepSeek may count hidden reasoning tokens inside `completion_tokens`. If the logged output tokens differ from the Usage page, we fix the adapter before any real benchmark.
+
+The price recorded for `deepseek-flash` is the **peak-hours, cache-miss** price, which can only overestimate. It was taken from third-party price pages because the official page could not be opened when it was written, so it is marked for human verification in `config/prices.toml`.
 
 ## Cost log between runs (decision)
 
