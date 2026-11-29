@@ -15,7 +15,7 @@ on:
         default: "builder_deepseek"
       tasks:
         description: "Comma-separated task names"
-        default: "t1_parse,t2_move,t3_undo"
+        default: "t1_parse,t2_move,t3_undo,t4_solver,t5_deadlock"
       runs:
         description: "Runs per task"
         default: "1"

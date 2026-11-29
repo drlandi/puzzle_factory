@@ -60,6 +60,8 @@ TASKS: dict[str, Task] = {
     "t1_parse": Task("t1_parse", "parse.py", ("state.py",)),
     "t2_move": Task("t2_move", "moves.py", ("state.py", "parse.py")),
     "t3_undo": Task("t3_undo", "undo.py", ("state.py", "parse.py", "moves.py")),
+    "t4_solver": Task("t4_solver", "solver.py", ("state.py", "parse.py", "moves.py")),
+    "t5_deadlock": Task("t5_deadlock", "deadlock.py", ("state.py", "parse.py")),
 }
 
 
