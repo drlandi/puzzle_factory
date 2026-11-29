@@ -2,3 +2,7 @@ timestamp,role,model,task,run,attempts,visible_ok,hidden_ok,hidden_passed,hidden
 2026-11-29T19:14:47+00:00,builder_deepseek,deepseek-flash,t1_parse,1,1,True,True,17,0,True,True,1056,4887,0.006182,30.1,
 2026-11-29T19:14:58+00:00,builder_deepseek,deepseek-flash,t2_move,1,1,True,True,16,0,True,True,1324,1499,0.002196,10.4,
 2026-11-29T19:15:03+00:00,builder_deepseek,deepseek-flash,t3_undo,1,1,True,True,10,0,True,True,1598,434,0.001001,4.8,
+2026-11-29T21:05:51+00:00,builder_deepseek,deepseek-flash,t4_solver,1,3,False,False,0,0,,,4801,24576,0.030932,177.7,no code block
+2026-11-29T21:08:29+00:00,builder_deepseek,deepseek-flash,t4_solver,2,3,True,True,12,0,True,True,4801,23715,0.029899,157.3,
+2026-11-29T21:08:50+00:00,builder_deepseek,deepseek-flash,t5_deadlock,1,1,True,True,11,0,True,True,1291,3108,0.004117,21.1,
+2026-11-29T21:09:17+00:00,builder_deepseek,deepseek-flash,t5_deadlock,2,1,True,True,11,0,True,True,1291,4265,0.005506,27.1,

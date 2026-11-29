@@ -10,3 +10,11 @@ timestamp,issue_or_pr,role,model,input_tokens,output_tokens,cost_usd
 2026-11-29T20:01:08+00:00,pr-7,reviewer,mock-mid,5309,4,0.002667
 2026-11-29T20:38:36+00:00,smoke,smoke_anthropic,claude-haiku-5-5,18,4,0.000004
 2026-11-29T20:58:32+00:00,smoke,smoke_gemini,gemini-3.1-flash-lite,8,1,0.000004
+2026-11-29T21:03:54+00:00,m0-builder_deepseek-t4_solver-r1,builder_deepseek,deepseek-flash,1577,8192,0.010304
+2026-11-29T21:04:51+00:00,m0-builder_deepseek-t4_solver-r1,builder_deepseek,deepseek-flash,1612,8192,0.010314
+2026-11-29T21:05:51+00:00,m0-builder_deepseek-t4_solver-r1,builder_deepseek,deepseek-flash,1612,8192,0.010314
+2026-11-29T21:06:45+00:00,m0-builder_deepseek-t4_solver-r2,builder_deepseek,deepseek-flash,1577,8192,0.010304
+2026-11-29T21:07:38+00:00,m0-builder_deepseek-t4_solver-r2,builder_deepseek,deepseek-flash,1612,8192,0.010314
+2026-11-29T21:08:26+00:00,m0-builder_deepseek-t4_solver-r2,builder_deepseek,deepseek-flash,1612,7331,0.009281
+2026-11-29T21:08:47+00:00,m0-builder_deepseek-t5_deadlock-r1,builder_deepseek,deepseek-flash,1291,3108,0.004117
+2026-11-29T21:09:14+00:00,m0-builder_deepseek-t5_deadlock-r2,builder_deepseek,deepseek-flash,1291,4265,0.005506
