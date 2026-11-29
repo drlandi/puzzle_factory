@@ -5,3 +5,7 @@
 /tests/engine/ @drlandi
 /engine/base.py @drlandi
 /metrics/ @drlandi
+/config/ @drlandi
+/factory/config.py @drlandi
+/factory/costs.py @drlandi
+/factory/budget.py @drlandi

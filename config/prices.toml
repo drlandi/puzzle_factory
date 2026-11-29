@@ -1,0 +1,17 @@
+# USD per million tokens, as strings (exact decimals, no float rounding).
+#
+# The entries below are FAKE prices for the mock models. They exist only so the router and
+# its tests run. Real entries are added in M0 AFTER checking each provider's pricing page
+# (list prices change; record the date and source in the commit message).
+
+[models."mock-cheap"]
+input_per_mtok = "0.10"
+output_per_mtok = "0.50"
+
+[models."mock-mid"]
+input_per_mtok = "0.50"
+output_per_mtok = "3.00"
+
+[models."mock-strong"]
+input_per_mtok = "2.00"
+output_per_mtok = "10.00"
