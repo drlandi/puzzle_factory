@@ -1,0 +1,96 @@
+"""Command line entry point used by the GitHub Actions workflows.
+
+    python -m factory.cli review --ref pr-12 --input diff.txt --output review.md --cost-log costs.csv
+    python -m factory.cli build  --ref issue-7 --input issue.md --output build.md --cost-log costs.csv
+
+Both commands read a text file, make exactly one model call through the router (so the budget
+guard and the cost log always apply), and write a markdown comment to --output.
+Exit codes: 0 ok, 2 configuration or provider problem, 3 refused by a budget or run limit.
+"""
+
+import argparse
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from .errors import BudgetExceededError, FactoryError, RunLimitExceededError
+from .router import Completion, Router, build_router
+
+ROOT = Path(__file__).resolve().parents[1]
+MAX_INPUT_CHARS = 60_000  # about 20K tokens: caps what one call can cost
+
+REVIEW_SYSTEM = (
+    "You are a strict code reviewer for a small Python project. Reply with: a one-line verdict "
+    "(APPROVE or REQUEST CHANGES), then a short list of concrete problems with file names. "
+    "Do not praise. If you are unsure, say so."
+)
+BUILD_SYSTEM = (
+    "You are a software engineer. Read the issue and reply with a short implementation plan: "
+    "files to change, tests to add, risks. Do not write code yet."
+)
+
+EXIT_OK = 0
+EXIT_ERROR = 2
+EXIT_REFUSED = 3
+
+
+def read_limited(path: Path) -> str:
+    """Read a text file, cutting it at MAX_INPUT_CHARS and saying so."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if len(text) <= MAX_INPUT_CHARS:
+        return text
+    return text[:MAX_INPUT_CHARS] + "\n\n[input truncated by the factory to limit cost]\n"
+
+
+def footer(done: Completion) -> str:
+    """The honest cost line appended to every comment the factory posts."""
+    return (
+        f"\n\n---\n_factory call: role `{done.role}`, model `{done.model}`, "
+        f"{done.input_tokens} in / {done.output_tokens} out tokens, "
+        f"cost ${done.cost_usd}, month total ${done.month_total_usd}"
+        f"{' (BUDGET WARNING)' if done.budget_warning else ''}._"
+    )
+
+
+def run_command(
+    router: Router, command: str, *, ref: str, text: str
+) -> Completion:
+    """One model call for `review` (reviewer role) or `build` (builder role)."""
+    if command == "review":
+        return router.call("reviewer", "Review this diff:\n\n" + text, ref=ref, system=REVIEW_SYSTEM)
+    return router.call("builder", "Issue:\n\n" + text, ref=ref, system=BUILD_SYSTEM)
+
+
+def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="factory.cli")
+    parser.add_argument("command", choices=["review", "build"])
+    parser.add_argument("--ref", required=True, help="e.g. pr-12 or issue-7 (goes in the cost log)")
+    parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--cost-log", required=True, type=Path)
+    parser.add_argument("--config", type=Path, default=ROOT / "config" / "roles.toml")
+    parser.add_argument("--prices", type=Path, default=ROOT / "config" / "prices.toml")
+    args = parser.parse_args(argv)
+
+    try:
+        active = router or build_router(args.config, args.prices, args.cost_log)
+        text = read_limited(args.input)
+        done = run_command(active, args.command, ref=args.ref, text=text)
+    except (BudgetExceededError, RunLimitExceededError) as error:
+        args.output.write_text(
+            f"**The factory refused to call a model:** {error}\n\nNo money was spent.\n",
+            encoding="utf-8",
+        )
+        print(f"refused: {error}", file=sys.stderr)
+        return EXIT_REFUSED
+    except (FactoryError, OSError) as error:
+        args.output.write_text(f"**The factory failed:** {error}\n", encoding="utf-8")
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_ERROR
+
+    args.output.write_text(done.text.strip() + footer(done), encoding="utf-8")
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())
