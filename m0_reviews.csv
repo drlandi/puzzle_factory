@@ -15,3 +15,11 @@ timestamp,role,model,case,kind,run,verdict,flagged,located,input_tokens,output_t
 2026-11-29T23:18:43+00:00,reviewer_haiku,claude-haiku-5-5,bug_is_won_any,bug,1,REQUEST CHANGES,True,True,2035,474,0.000441,3.8
 2026-11-29T23:18:48+00:00,reviewer_haiku,claude-haiku-5-5,clean_inside_refactor,clean,1,APPROVE,False,False,2036,831,0.000620,4.4
 2026-11-29T23:18:57+00:00,reviewer_haiku,claude-haiku-5-5,clean_solver_tuple_moves,clean,1,REQUEST CHANGES,True,False,2140,1621,0.001025,9.2
+2026-11-29T23:21:42+00:00,reviewer_gemini_lite,gemini-3.1-flash-lite,bug_push_into_box,bug,1,REQUEST CHANGES,True,False,1592,36,0.000452,0.7
+2026-11-29T23:21:43+00:00,reviewer_gemini_lite,gemini-3.1-flash-lite,bug_undo_stores_new_state,bug,1,REQUEST CHANGES,True,True,1810,79,0.000571,0.7
+2026-11-29T23:21:43+00:00,reviewer_gemini_lite,gemini-3.1-flash-lite,bug_not_shortest,bug,1,REQUEST CHANGES,True,True,1672,41,0.000480,0.7
+2026-11-29T23:21:44+00:00,reviewer_gemini_lite,gemini-3.1-flash-lite,bug_dead_squares_ignores_player_side,bug,1,REQUEST CHANGES,True,True,1546,53,0.000466,1.0
+2026-11-29T23:21:45+00:00,reviewer_gemini_lite,gemini-3.1-flash-lite,bug_parse_swaps_row_col,bug,1,REQUEST CHANGES,True,False,1335,146,0.000553,1.0
+2026-11-29T23:21:46+00:00,reviewer_gemini_lite,gemini-3.1-flash-lite,bug_is_won_any,bug,1,REQUEST CHANGES,True,True,1596,44,0.000465,1.0
+2026-11-29T23:21:47+00:00,reviewer_gemini_lite,gemini-3.1-flash-lite,clean_inside_refactor,clean,1,APPROVE,False,False,1598,14,0.000421,0.6
+2026-11-29T23:21:48+00:00,reviewer_gemini_lite,gemini-3.1-flash-lite,clean_solver_tuple_moves,clean,1,APPROVE,False,False,1681,33,0.000470,0.8
