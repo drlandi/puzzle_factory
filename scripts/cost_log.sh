@@ -3,7 +3,7 @@
 # That branch is NOT covered by the "protect main" ruleset, so workflows can push to it.
 #
 #   scripts/cost_log.sh fetch <dir>             clone (or create) the cost-log branch into <dir>
-#   scripts/cost_log.sh publish <dir> <message> commit and push <dir>/costs.csv, if it changed
+#   scripts/cost_log.sh publish <dir> <message> commit and push the csv files in <dir>, if anything changed
 #
 # Environment: GITHUB_TOKEN and GITHUB_REPOSITORY are set by Actions.
 # COST_LOG_REMOTE overrides the remote URL (used by the tests in tests/factory/test_cost_log_script.py).
@@ -41,7 +41,7 @@ case "$command" in
     ;;
   publish)
     message="${3:-update cost log}"
-    git -C "$dir" add costs.csv
+    git -C "$dir" add -A
     if git -C "$dir" diff --cached --quiet; then
       echo "cost log unchanged"
       exit 0
