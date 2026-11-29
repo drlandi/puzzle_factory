@@ -82,3 +82,4 @@ timestamp,issue_or_pr,role,model,input_tokens,output_tokens,cost_usd
 2026-11-29T22:47:53+00:00,m0-builder_deepseek_32k-t4_solver-r1,builder_deepseek_32k,deepseek-flash,1577,12799,0.015832
 2026-11-29T22:50:51+00:00,m0-builder_deepseek_32k-t4_solver-r2,builder_deepseek_32k,deepseek-flash,1577,28487,0.034658
 2026-11-29T22:53:32+00:00,m0-builder_deepseek_32k-t4_solver-r3,builder_deepseek_32k,deepseek-flash,1577,24544,0.029926
+2026-11-29T22:57:02+00:00,pr-11,reviewer,mock-mid,1899,4,0.000962
