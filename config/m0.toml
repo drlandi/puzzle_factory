@@ -48,3 +48,23 @@ provider = "deepseek"
 model = "deepseek-flash"
 family = "deepseek"
 max_output_tokens = 32000
+
+# Reviewer candidates for the seeded-bug test (python -m m0.review). Reviews are short, but DeepSeek's
+# hidden thinking needs room, so it gets the larger cap.
+[roles.reviewer_deepseek]
+provider = "deepseek"
+model = "deepseek-flash"
+family = "deepseek"
+max_output_tokens = 16000
+
+[roles.reviewer_haiku]
+provider = "anthropic"
+model = "claude-haiku-5-5"
+family = "anthropic"
+max_output_tokens = 4096
+
+[roles.reviewer_gemini_lite]
+provider = "gemini"
+model = "gemini-3.1-flash-lite"
+family = "google"
+max_output_tokens = 4096
