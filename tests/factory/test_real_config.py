@@ -3,6 +3,8 @@
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from factory.config import load_config
 from factory.costs import load_prices
 
@@ -30,3 +32,38 @@ def test_smoke_worst_case_is_tiny() -> None:
     role = config.roles["smoke"]
     worst = prices.cost(role.model, 100, role.max_output_tokens)
     assert worst < Decimal("0.001")
+
+
+def test_every_role_in_smoke_and_m0_configs_has_a_price_and_a_known_provider() -> None:
+    prices = load_prices(ROOT / "config" / "prices.toml")
+    for name in ("smoke.toml", "m0.toml"):
+        config = load_config(ROOT / "config" / name)
+        for role_name, role in config.roles.items():
+            prices.price(role.model)  # raises if the model has no price
+            assert role.provider in config.providers, (name, role_name)
+
+
+def test_candidate_roles_exist_with_expected_models() -> None:
+    m0 = load_config(ROOT / "config" / "m0.toml")
+    assert m0.roles["builder_deepseek"].model == "deepseek-flash"
+    assert m0.roles["builder_haiku"].model == "claude-haiku-5-5"
+    assert m0.roles["builder_gemini_lite"].model == "gemini-3.1-flash-lite"
+    families = {role.family for role in m0.roles.values()}
+    assert families == {"deepseek", "anthropic", "google"}
+    smoke = load_config(ROOT / "config" / "smoke.toml")
+    assert {"smoke", "smoke_anthropic", "smoke_gemini"} <= set(smoke.roles)
+
+
+def test_a_run_needs_only_the_key_of_its_own_provider(tmp_path: Path) -> None:
+    from factory.errors import ProviderError, UnknownRoleError
+    from factory.router import build_router
+
+    config, prices, log = ROOT / "config" / "m0.toml", ROOT / "config" / "prices.toml", tmp_path / "c.csv"
+    router = build_router(config, prices, log, environ={"ANTHROPIC_API_KEY": "x"}, only_role="builder_haiku")
+    assert router.model_of("builder_haiku") == "claude-haiku-5-5"
+    with pytest.raises(ProviderError):  # the key of ITS provider is missing
+        build_router(config, prices, log, environ={"DEEPSEEK_API_KEY": "x"}, only_role="builder_haiku")
+    with pytest.raises(UnknownRoleError):
+        build_router(config, prices, log, environ={}, only_role="builder_nope")
+    with pytest.raises(UnknownRoleError):  # other roles are not available on a one-role router
+        router.model_of("builder_deepseek")

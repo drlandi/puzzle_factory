@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -118,9 +118,19 @@ def build_router(
     log_path: Path,
     providers: Mapping[str, Provider] | None = None,
     environ: Mapping[str, str] | None = None,
+    only_role: str | None = None,
 ) -> Router:
-    """Load the files and assemble a Router. Pass `providers` in tests to avoid real keys."""
+    """Load the files and assemble a Router. Pass `providers` in tests to avoid real keys.
+
+    `only_role` keeps just that role, so only its provider is built and only its API key is
+    needed (a run for one candidate must not require the keys of the other candidates).
+    """
     config = load_config(config_path)
+    if only_role is not None:
+        spec = config.roles.get(only_role)
+        if spec is None:
+            raise UnknownRoleError(f"role '{only_role}' is not configured")
+        config = replace(config, roles={only_role: spec})
     prices = load_prices(prices_path)
     built = providers if providers is not None else build_providers(config, environ)
     return Router(config, prices, CostLog(log_path), built)

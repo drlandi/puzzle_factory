@@ -2,9 +2,10 @@
 
     python -m factory.cli review --ref pr-12 --input diff.txt --output review.md --cost-log costs.csv
     python -m factory.cli build  --ref issue-7 --input issue.md --output build.md --cost-log costs.csv
-    python -m factory.cli smoke  --ref smoke --output smoke.md --cost-log costs.csv --config config/smoke.toml
+    python -m factory.cli smoke  --ref smoke --output smoke.md --cost-log costs.csv --config config/smoke.toml \
+        --role smoke_anthropic
 
-`smoke` makes one tiny call (a few dozen tokens) to the role "smoke" to prove that a real provider,
+`smoke` makes one tiny call (a few dozen tokens) to the role given by --role (default "smoke") to prove that a real provider,
 its price entry and the cost log work together. It needs no --input.
 
 Both commands read a text file, make exactly one model call through the router (so the budget
@@ -59,11 +60,11 @@ def footer(done: Completion) -> str:
 
 
 def run_command(
-    router: Router, command: str, *, ref: str, text: str
+    router: Router, command: str, *, ref: str, text: str, role: str = "smoke"
 ) -> Completion:
     """One model call: `review` -> reviewer role, `build` -> builder role, `smoke` -> smoke role."""
     if command == "smoke":
-        return router.call("smoke", SMOKE_PROMPT, ref=ref)
+        return router.call(role, SMOKE_PROMPT, ref=ref)
     if command == "review":
         return router.call("reviewer", "Review this diff:\n\n" + text, ref=ref, system=REVIEW_SYSTEM)
     return router.call("builder", "Issue:\n\n" + text, ref=ref, system=BUILD_SYSTEM)
@@ -76,6 +77,7 @@ def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int
     parser.add_argument("--input", type=Path, help="required for review and build")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--cost-log", required=True, type=Path)
+    parser.add_argument("--role", default="smoke", help="smoke only: which role to call")
     parser.add_argument("--config", type=Path, default=ROOT / "config" / "roles.toml")
     parser.add_argument("--prices", type=Path, default=ROOT / "config" / "prices.toml")
     args = parser.parse_args(argv)
@@ -83,9 +85,12 @@ def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int
         parser.error(f"--input is required for {args.command}")
 
     try:
-        active = router or build_router(args.config, args.prices, args.cost_log)
+        active = router or build_router(
+            args.config, args.prices, args.cost_log,
+            only_role=args.role if args.command == "smoke" else None,
+        )
         text = "" if args.command == "smoke" else read_limited(args.input)
-        done = run_command(active, args.command, ref=args.ref, text=text)
+        done = run_command(active, args.command, ref=args.ref, text=text, role=args.role)
     except (BudgetExceededError, RunLimitExceededError) as error:
         args.output.write_text(
             f"**The factory refused to call a model:** {error}\n\nNo money was spent.\n",

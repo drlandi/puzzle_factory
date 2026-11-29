@@ -116,3 +116,23 @@ def test_review_without_input_is_a_usage_error(tmp_path: Path) -> None:
                 "--cost-log", str(tmp_path / "c.csv"),
             ]
         )  # fmt: skip
+
+
+def test_smoke_can_target_another_role(tmp_path: Path) -> None:
+    config = load_config(ROOT / "config" / "smoke.toml")
+    prices = load_prices(ROOT / "config" / "prices.toml")
+    mock = MockProvider("OK")
+    router = Router(config, prices, CostLog(tmp_path / "costs.csv"), {"anthropic": mock})
+    code = main(
+        [
+            "smoke",
+            "--ref", "smoke",
+            "--role", "smoke_anthropic",
+            "--output", str(tmp_path / "out.md"),
+            "--cost-log", str(tmp_path / "costs.csv"),
+        ],
+        router=router,
+    )  # fmt: skip
+    assert code == EXIT_OK
+    assert mock.calls[0][0] == "claude-haiku-5-5"
+    assert ",smoke,smoke_anthropic,claude-haiku-5-5," in (tmp_path / "costs.csv").read_text(encoding="utf-8")
