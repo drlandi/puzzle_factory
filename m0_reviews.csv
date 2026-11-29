@@ -1,0 +1,9 @@
+timestamp,role,model,case,kind,run,verdict,flagged,located,input_tokens,output_tokens,cost_usd,seconds
+2026-11-29T23:15:02+00:00,reviewer_deepseek,deepseek-flash,bug_push_into_box,bug,1,REQUEST CHANGES,True,False,1514,1143,0.001826,8.1
+2026-11-29T23:15:07+00:00,reviewer_deepseek,deepseek-flash,bug_undo_stores_new_state,bug,1,REQUEST CHANGES,True,True,1695,797,0.001465,5.8
+2026-11-29T23:15:17+00:00,reviewer_deepseek,deepseek-flash,bug_not_shortest,bug,1,REQUEST CHANGES,True,True,1572,1372,0.002118,9.2
+2026-11-29T23:15:33+00:00,reviewer_deepseek,deepseek-flash,bug_dead_squares_ignores_player_side,bug,1,REQUEST CHANGES,True,True,1459,2328,0.003232,16.1
+2026-11-29T23:15:44+00:00,reviewer_deepseek,deepseek-flash,bug_parse_swaps_row_col,bug,1,REQUEST CHANGES,True,True,1279,1742,0.002475,11.8
+2026-11-29T23:15:49+00:00,reviewer_deepseek,deepseek-flash,bug_is_won_any,bug,1,REQUEST CHANGES,True,True,1518,652,0.001238,4.5
+2026-11-29T23:15:57+00:00,reviewer_deepseek,deepseek-flash,clean_inside_refactor,clean,1,APPROVE,False,False,1520,1313,0.002032,8.3
+2026-11-29T23:16:39+00:00,reviewer_deepseek,deepseek-flash,clean_solver_tuple_moves,clean,1,APPROVE,False,False,1582,6134,0.007836,41.7
