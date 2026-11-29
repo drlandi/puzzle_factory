@@ -1,0 +1,74 @@
+name: Reviewer
+
+# Runs when a pull request is opened or updated and posts one review comment.
+# Providers are MOCK until milestone M0 picks real models (see config/roles.toml).
+#
+# Safety design:
+# - The factory code that runs is the code from the BASE branch (main), never the code in the PR.
+#   A pull request therefore cannot rewrite the budget guard and then run it.
+# - The PR's own files are only read as data (the diff).
+# - Pull requests from forks are skipped: they cannot trigger spending.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write        # push the cost log to the "cost-log" branch only
+  pull-requests: write   # post the review comment
+
+# One factory job at a time, so two runs never write the cost log at the same time.
+concurrency:
+  group: factory-cost-log
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Check out trusted factory code (base branch)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+
+      - name: Check out the PR as data only
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Review the diff, log the cost, post the comment
+        run: |
+          if [ ! -f trusted/factory/cli.py ]; then
+            echo "The base branch has no factory/cli.py yet (this is the PR that adds it). Skipping."
+            exit 0
+          fi
+          git -C pr diff "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/diff.txt"
+          bash trusted/scripts/cost_log.sh fetch "$RUNNER_TEMP/cost_log"
+          set +e
+          (cd trusted && python -m factory.cli review \
+            --ref "pr-$PR_NUMBER" \
+            --input "$RUNNER_TEMP/diff.txt" \
+            --output "$RUNNER_TEMP/review.md" \
+            --cost-log "$RUNNER_TEMP/cost_log/costs.csv")
+          status=$?
+          set -e
+          bash trusted/scripts/cost_log.sh publish "$RUNNER_TEMP/cost_log" "cost log: review of pr-$PR_NUMBER"
+          if [ -f "$RUNNER_TEMP/review.md" ]; then
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/review.md"
+          fi
+          exit $status
