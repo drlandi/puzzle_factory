@@ -63,3 +63,8 @@ official pages by a human: compare them before trusting the cost numbers. Google
 Gemini prices on 2026-12-01. Gemini free-tier prompts may be used by Google to improve products.
 First contact with a new provider: run the "Smoke test" workflow with role `smoke_anthropic` or
 `smoke_gemini` before any benchmark run.
+
+## Lint reasons (added 2026-11-29)
+
+When `ruff` or `mypy --strict` fails on a solution, the `note` column of `m0_runs.csv` now holds the
+rule codes and how often each fired (for example `ruff: E501x3`). Only codes are recorded, never code.
