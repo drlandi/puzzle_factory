@@ -199,3 +199,13 @@ def test_generated_code_cannot_see_the_api_key(tmp_path: Path, monkeypatch) -> N
     assert run_main(tmp_path, provider, "t1_parse") == 0
     (row,) = read_rows(tmp_path / "runs.csv")
     assert row["visible_ok"] == "True" and row["hidden_ok"] == "True"
+
+
+def test_lint_summary_counts_rule_codes_without_code() -> None:
+    from m0.run import lint_summary
+
+    ruff_out = "x.py:1:1: E501 Line too long\nx.py:2:1: E501 Line too long\nx.py:3:5: F401 unused\n"
+    assert lint_summary("ruff", ruff_out) == "ruff: E501x2 F401x1"
+    mypy_out = 'x.py:4: error: Missing return  [return]\nx.py:9: error: bad  [arg-type]\n'
+    assert lint_summary("mypy", mypy_out) == "mypy: arg-typex1 returnx1"
+    assert lint_summary("ruff", "All checks passed!") == ""

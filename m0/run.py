@@ -146,8 +146,8 @@ def run_pytest(task: Task, solution: str, test_name: str) -> tuple[bool, int, in
     return code == 0 and passed > 0, passed, failed, output
 
 
-def run_checker(task: Task, solution: str, tool: str) -> bool | None:
-    """ruff or mypy on the solution. None means the tool is not installed here."""
+def check_with_output(task: Task, solution: str, tool: str) -> tuple[bool | None, str]:
+    """ruff or mypy on the solution: (ok, raw output). ok None means the tool is not installed."""
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         stage(task, solution, work)
@@ -158,8 +158,28 @@ def run_checker(task: Task, solution: str, tool: str) -> bool | None:
                    task.filename]  # fmt: skip
         code, output = run_cmd(cmd, work)
     if "No module named" in output:
-        return None
-    return code == 0
+        return None, output
+    return code == 0, output
+
+
+def run_checker(task: Task, solution: str, tool: str) -> bool | None:
+    """ruff or mypy on the solution. None means the tool is not installed here."""
+    return check_with_output(task, solution, tool)[0]
+
+
+def lint_summary(tool: str, output: str) -> str:
+    """Short, code-free reason for a failed check: rule codes (ruff) or error codes (mypy), counted."""
+    if tool == "ruff":
+        found = re.findall(r"^[\w./-]+:\d+:\d+: ([A-Z]+\d+)", output, re.MULTILINE)
+    else:
+        found = re.findall(r"\[([a-z-]+)\]\s*$", output, re.MULTILINE)
+    if not found:
+        return ""
+    counts: dict[str, int] = {}
+    for item in found:
+        counts[item] = counts.get(item, 0) + 1
+    top = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:4]
+    return f"{tool}: " + " ".join(f"{name}x{n}" for name, n in top)
 
 
 def extract_code(reply: str) -> str | None:
@@ -227,8 +247,14 @@ def run_one(
     mypy_ok: bool | None = None
     if code is not None:
         hidden_ok, hidden_passed, hidden_failed, _ = run_pytest(task, code, "test_hidden.py")
-        ruff_ok = run_checker(task, code, "ruff")
-        mypy_ok = run_checker(task, code, "mypy")
+        ruff_ok, ruff_out = check_with_output(task, code, "ruff")
+        mypy_ok, mypy_out = check_with_output(task, code, "mypy")
+        reasons = [
+            lint_summary(tool, out)
+            for tool, ok, out in (("ruff", ruff_ok, ruff_out), ("mypy", mypy_ok, mypy_out))
+            if ok is False
+        ]
+        note = "; ".join(x for x in [note, *reasons] if x)
     return RunResult(
         role, model, task.name, index, attempts, visible_ok, hidden_ok, hidden_passed,
         hidden_failed, ruff_ok, mypy_ok, tokens_in, tokens_out, cost, clock() - started, note,
