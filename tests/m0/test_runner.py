@@ -3,6 +3,8 @@ from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from factory.config import load_config
 from factory.costs import CostLog, load_prices
 from factory.providers import ProviderResponse
@@ -90,7 +92,9 @@ def test_correct_answer_passes_first_attempt(tmp_path: Path) -> None:
 
 
 def test_wrong_then_right_uses_two_attempts(tmp_path: Path) -> None:
-    provider = Scripted([fenced("def parse_level(text):\n    return None\n"), fenced(reference("t1_parse"))])
+    provider = Scripted(
+        [fenced("def parse_level(text):\n    return None\n"), fenced(reference("t1_parse"))]
+    )
     assert run_main(tmp_path, provider, "t1_parse") == 0
     (row,) = read_rows(tmp_path / "runs.csv")
     assert row["attempts"] == "2" and row["hidden_ok"] == "True"
@@ -151,7 +155,9 @@ def test_unknown_task_is_a_usage_error(tmp_path: Path) -> None:
 
 def test_all_three_tasks_in_one_invocation(tmp_path: Path) -> None:
     class ByTask(Scripted):
-        def complete(self, model: str, system: str | None, prompt: str, max_output_tokens: int) -> ProviderResponse:
+        def complete(
+            self, model: str, system: str | None, prompt: str, max_output_tokens: int
+        ) -> ProviderResponse:
             self.calls += 1
             for name, filename in REF.items():
                 if f"contents of `{filename}`" in prompt:
@@ -206,6 +212,20 @@ def test_lint_summary_counts_rule_codes_without_code() -> None:
 
     ruff_out = "x.py:1:1: E501 Line too long\nx.py:2:1: E501 Line too long\nx.py:3:5: F401 unused\n"
     assert lint_summary("ruff", ruff_out) == "ruff: E501x2 F401x1"
-    mypy_out = 'x.py:4: error: Missing return  [return]\nx.py:9: error: bad  [arg-type]\n'
+    mypy_out = "x.py:4: error: Missing return  [return]\nx.py:9: error: bad  [arg-type]\n"
     assert lint_summary("mypy", mypy_out) == "mypy: arg-typex1 returnx1"
     assert lint_summary("ruff", "All checks passed!") == ""
+
+
+def test_ruff_is_called_with_concise_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    from m0 import run
+
+    seen: list[list[str]] = []
+
+    def fake(cmd: list[str], cwd: Path, **_: object) -> tuple[int, str]:
+        seen.append(cmd)
+        return 0, ""
+
+    monkeypatch.setattr(run, "run_cmd", fake)
+    run.check_with_output(run.TASKS["t5_deadlock"], "x = 1\n", "ruff")
+    assert "--output-format" in seen[0] and "concise" in seen[0]

@@ -152,7 +152,8 @@ def check_with_output(task: Task, solution: str, tool: str) -> tuple[bool | None
         work = Path(tmp)
         stage(task, solution, work)
         if tool == "ruff":
-            cmd = [sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache", task.filename]
+            cmd = [sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache",
+                   "--output-format", "concise", task.filename]  # fmt: skip
         else:
             cmd = [sys.executable, "-m", "mypy", "--strict", "--cache-dir", str(work / ".mc"),
                    task.filename]  # fmt: skip
