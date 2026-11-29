@@ -117,7 +117,7 @@ def test_mock_provider_respects_max_output_tokens() -> None:
 
 
 def test_build_providers_for_default_config_needs_no_keys() -> None:
-    config = load_config(ROOT / "config" / "roles.toml")
+    config = load_config(ROOT / "config" / "roles_mock.toml")
     assert set(build_providers(config, environ={})) == {"mock"}
 
 

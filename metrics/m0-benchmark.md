@@ -1,6 +1,6 @@
 # M0 builder benchmark: results (2026-11-29)
 
-Status: first results, small samples, not yet independently reviewed. Raw rows: `m0_runs.csv` and
+Status: first results (builder and reviewer), small samples, not yet independently reviewed. Raw rows: `m0_runs.csv` and
 `costs.csv` on the `cost-log` branch. Method and limits: `docs/m0_runner.md`, `docs/M0_BENCHMARK_PLAN.md`.
 
 ## Question
@@ -46,10 +46,29 @@ did not separate models, so Gemini and Haiku were not run on it.
    DeepSeek failed `mypy` in 2 of 3 runs at the 32,000 cap. An automatic `ruff --fix` before CI would
    remove the import-order cases.
 
+## Results of the reviewer test (6 seeded bugs, 2 clean diffs, one pass each)
+
+Each reviewer saw the task statement, the unchanged given files and a diff, never the tests. A bug counts
+as *located* if the verdict is REQUEST CHANGES and the reply names the function that holds the bug
+(keyword match). Pass rule: at least 5 of 6 located and at most 1 false alarm.
+
+| Reviewer | Bugs flagged | Bugs located | False alarms | Cost per review | Rule |
+|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 6 of 6 | 6 of 6 | 1 of 2 | $0.0006 | pass |
+| DeepSeek flash | 6 of 6 | 5 of 6 | 0 of 2 | $0.0028 | pass |
+| Gemini 3.1 Flash-Lite | 6 of 6 | 4 of 6 | 0 of 2 | $0.0005 | fail |
+
+Haiku located every bug but flagged one harmless rewrite; DeepSeek never raised a false alarm but costs
+about 4.5 times more; Gemini flagged every bug but its replies are very short (36 to 146 tokens) and named the
+location in 4 of 6. The replies were not saved, so the reason for each miss or false alarm is unknown.
+Total M0 spend after both tests: $0.40 of the $3.00 cap.
+
 ## Limits of this evidence
 
 - **Small samples.** 3 to 12 runs per cell. A pass rate of 6 of 7 and one of 12 of 12 are not
   distinguishable. Two hard tasks in one game (Sokoban) say little about other tasks.
+- **Reviewer test is one pass of eight cases.** The bugs are mutations of reference code, not bugs a model
+  wrote, and the location check is a keyword match.
 - **Hidden tests are unreviewed.** Claude drafted them and checked them with a mutation set (31 mutants,
   all caught). No human or second model has reviewed them yet. The T4 expected move counts need the same
   independent check.
@@ -67,17 +86,22 @@ did not separate models, so Gemini and Haiku were not run on it.
 - **One prompt, no tuning.** All models got the same system prompt. A model might do better with a
   different one.
 
-## Recommendation (provisional)
+## Recommendation (provisional) and what was adopted
 
-Make **Gemini 3.1 Flash-Lite** or **Claude Haiku 5.5** the default builder: both pass the hard tasks at
-about $0.001 to $0.002 per accepted solution. Do not use DeepSeek flash as a default builder on tasks like
-T4 while it spends this many thinking tokens, though it may still be useful as a different-family option.
-Before relying on this: review the hidden tests independently, reconcile the Anthropic and Google meters,
+| Role | Model | Why |
+|---|---|---|
+| Builder | Gemini 3.1 Flash-Lite | correct on every hard-tier run, about $0.001 per accepted solution |
+| Reviewer | Claude Haiku 5.5 | cheapest reviewer that passed; different family from the builder |
+| Second reviewer for risky changes | DeepSeek flash | no false alarms, but 4.5 times the cost; not wired in yet |
+| Escalation | Claude Sonnet 5.5 | **not benchmarked**; chosen as a stronger model from the same provider |
+
+Claude Haiku 5.5 is the alternative builder (6 of 7 on T4, 7 of 7 on T5). DeepSeek flash is not used as a
+builder on tasks like T4 while it spends this many thinking tokens. `config/roles.toml` now holds these
+choices. Before relying on them: review the hidden tests independently, reconcile the Anthropic meter,
 and repeat with a larger sample on a second game.
 
 ## Not done yet
 
-- Reviewer benchmark: 6 seeded bugs and 2 clean variants, passing at 5 or more detected and at most 1
-  false alarm.
-- Escalation model candidates (Claude Sonnet or Opus).
+- Escalation model candidates (Claude Sonnet or Opus) have not been benchmarked.
+- A repeat of the reviewer test with saved replies, to see why misses and false alarms happen.
 - Optional extra candidates (for example Qwen via Alibaba).

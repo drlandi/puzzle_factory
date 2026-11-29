@@ -37,5 +37,5 @@ Edit the role's `model` line in `config/roles.toml`, add a price row in `config/
 3. **Failed calls are not logged.** If a provider bills us for a request that then errors, we do not know the amount. Again: provider-side limits are the backstop.
 4. **Input tokens are estimated before the call** (about 3 characters per token, deliberately high). Real usage is read from the provider afterwards.
 5. **The three real adapters follow each provider's documented API but have never been called live.** They are tested with a fake HTTP function. The first real call is in the M0 benchmark; a mismatch will surface as a `ProviderError`. No prompt caching is used, because cached tokens are billed differently and would be under-counted.
-6. **The prices in `config/prices.toml` are fake** (mock models only). Real prices are added in M0 after checking each provider's pricing page.
+6. **Prices in `config/prices.toml`:** the mock models have fake prices. DeepSeek was verified on its official page; Haiku, Sonnet and Gemini Flash-Lite came from third-party pages and carry a `HUMAN CHECK` comment until compared with the official pages.
 7. **The config and price tables are loaded once at start-up.** There is no hot reload.

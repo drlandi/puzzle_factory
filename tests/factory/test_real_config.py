@@ -75,3 +75,26 @@ def test_deepseek_big_cap_role_exists_and_fits_the_run_cap() -> None:
     assert big.model == m0.roles["builder_deepseek"].model
     assert big.max_output_tokens == 32000
     assert m0.budget.max_tokens_per_run >= 3 * big.max_output_tokens
+
+
+def test_real_roles_are_the_m0_choices_and_priced() -> None:
+    config = load_config(ROOT / "config" / "roles.toml")
+    prices = load_prices(ROOT / "config" / "prices.toml")
+    assert config.roles["builder"].model == "gemini-3.1-flash-lite"
+    assert config.roles["reviewer"].model == "claude-haiku-5-5"
+    assert config.roles["escalation"].model == "claude-sonnet-5-5"
+    assert config.roles["builder"].family != config.roles["reviewer"].family
+    for role in config.roles.values():
+        prices.price(role.model)
+        assert role.provider in config.providers
+    assert set(config.providers) == {"gemini", "anthropic"}
+
+
+def test_real_config_needs_both_keys_and_builds_with_them() -> None:
+    from factory.providers import build_providers
+
+    config = load_config(ROOT / "config" / "roles.toml")
+    with pytest.raises(Exception, match="API_KEY"):
+        build_providers(config, environ={})
+    built = build_providers(config, environ={"GEMINI_API_KEY": "x", "ANTHROPIC_API_KEY": "y"})
+    assert set(built) == {"gemini", "anthropic"}

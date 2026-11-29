@@ -47,3 +47,10 @@ output_per_mtok = "0.50"
 [models."gemini-3.1-flash-lite"]
 input_per_mtok = "0.25"
 output_per_mtok = "1.50"
+
+# Claude Sonnet 5.5 (API id claude-sonnet-5-5): USD per million tokens, flat across the context window.
+# Recorded 2026-11-29 from a third-party article (mixed-news.com) quoting Anthropic's pricing table.
+# HUMAN CHECK: compare with platform.claude.com/docs/en/docs/about-claude/pricing.
+[models."claude-sonnet-5-5"]
+input_per_mtok = "2.00"
+output_per_mtok = "10.00"
