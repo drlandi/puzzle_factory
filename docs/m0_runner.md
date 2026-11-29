@@ -68,3 +68,10 @@ First contact with a new provider: run the "Smoke test" workflow with role `smok
 
 When `ruff` or `mypy --strict` fails on a solution, the `note` column of `m0_runs.csv` now holds the
 rule codes and how often each fired (for example `ruff: E501x3`). Only codes are recorded, never code.
+
+## DeepSeek output cap finding (2026-11-29)
+
+With `max_output_tokens = 8192`, 5 of 7 DeepSeek T4 runs ended in "no code block": every call used exactly
+8192 output tokens (hidden thinking included) before writing code. The two T4 runs that did produce code
+passed all hidden tests. Role `builder_deepseek_32k` (same model, 32000 cap) tests whether the cap, not the
+model, caused the failures. The per-run token cap was raised to 250000 so 3 attempts fit.

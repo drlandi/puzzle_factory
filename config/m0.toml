@@ -5,7 +5,7 @@
 [budget]
 warn_usd = "15.00"
 stop_usd = "20.00"
-max_tokens_per_run = 100000   # per benchmark run (up to 3 attempts), estimated before and counted after
+max_tokens_per_run = 250000   # per benchmark run (up to 3 attempts), estimated before and counted after
 
 [providers.deepseek]
 kind = "openai_compat"
@@ -39,3 +39,12 @@ provider = "gemini"
 model = "gemini-3.1-flash-lite"
 family = "google"
 max_output_tokens = 8192
+
+# Same model as builder_deepseek, but with room for its hidden thinking tokens. In the first M0
+# runs, 5 of 7 T4 runs ended with "no code block" after exactly 8192 output tokens per call.
+# Kept as a separate role so the 8192-cap results stay comparable.
+[roles.builder_deepseek_32k]
+provider = "deepseek"
+model = "deepseek-flash"
+family = "deepseek"
+max_output_tokens = 32000

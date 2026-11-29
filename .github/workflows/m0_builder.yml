@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       role:
-        description: "Role from config/m0.toml: builder_deepseek, builder_haiku or builder_gemini_lite"
+        description: "Role from config/m0.toml: builder_deepseek, builder_deepseek_32k, builder_haiku or builder_gemini_lite"
         default: "builder_deepseek"
       tasks:
         description: "Comma-separated task names"
