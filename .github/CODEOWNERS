@@ -1,0 +1,7 @@
+# Protected paths: agents may not change these without human approval.
+# Replace @drlandi with your GitHub username if it differs.
+/.github/ @drlandi
+/SPEC.md @drlandi
+/tests/engine/ @drlandi
+/engine/base.py @drlandi
+/metrics/ @drlandi
