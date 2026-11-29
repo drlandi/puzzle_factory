@@ -67,3 +67,11 @@ def test_a_run_needs_only_the_key_of_its_own_provider(tmp_path: Path) -> None:
         build_router(config, prices, log, environ={}, only_role="builder_nope")
     with pytest.raises(UnknownRoleError):  # other roles are not available on a one-role router
         router.model_of("builder_deepseek")
+
+
+def test_deepseek_big_cap_role_exists_and_fits_the_run_cap() -> None:
+    m0 = load_config(ROOT / "config" / "m0.toml")
+    big = m0.roles["builder_deepseek_32k"]
+    assert big.model == m0.roles["builder_deepseek"].model
+    assert big.max_output_tokens == 32000
+    assert m0.budget.max_tokens_per_run >= 3 * big.max_output_tokens
