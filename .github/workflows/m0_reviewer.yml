@@ -1,0 +1,66 @@
+name: M0 reviewer benchmark
+
+# Manual only, and only on main. Runs the seeded-bug reviewer benchmark for ONE role (one candidate model).
+# Real money is spent here (cents). Hard limits: the benchmark cap (--max-usd), the monthly guard
+# in the router ($15 warn / $20 stop) and the per-run token cap in config/m0.toml.
+#
+# Safety: model-written code is executed to run the tests. It runs on a throw-away GitHub runner,
+# with a 60 s timeout and an environment that contains no API keys or tokens. It is NOT network-
+# isolated; that is a known limitation (see docs/m0_runner.md).
+on:
+  workflow_dispatch:
+    inputs:
+      role:
+        description: "Role from config/m0.toml: reviewer_deepseek, reviewer_haiku or reviewer_gemini_lite"
+        default: "reviewer_haiku"
+      runs:
+        description: "Passes over the 8 review cases"
+        default: "1"
+      max_usd:
+        description: "Stop when M0 spending reaches this many USD (whole benchmark, all roles)"
+        default: "1.00"
+
+permissions:
+  contents: write        # push the csv files to the "cost-log" branch only
+
+concurrency:
+  group: factory-cost-log
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      IN_ROLE: ${{ inputs.role }}
+      IN_RUNS: ${{ inputs.runs }}
+      IN_MAX_USD: ${{ inputs.max_usd }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -e ".[dev]"
+
+      - name: Run the reviewer benchmark
+        run: |
+          bash scripts/cost_log.sh fetch "$RUNNER_TEMP/cost_log"
+          set +e
+          python -m m0.review \
+            --role "$IN_ROLE" --runs "$IN_RUNS" --max-usd "$IN_MAX_USD" \
+            --config config/m0.toml \
+            --cost-log "$RUNNER_TEMP/cost_log/costs.csv" \
+            --results "$RUNNER_TEMP/cost_log/m0_reviews.csv" \
+            --summary "$RUNNER_TEMP/summary.md"
+          status=$?
+          set -e
+          bash scripts/cost_log.sh publish "$RUNNER_TEMP/cost_log" "cost log: M0 reviewer runs ($IN_ROLE)"
+          if [ -f "$RUNNER_TEMP/summary.md" ]; then cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $status

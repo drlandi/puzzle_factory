@@ -75,3 +75,16 @@ With `max_output_tokens = 8192`, 5 of 7 DeepSeek T4 runs ended in "no code block
 8192 output tokens (hidden thinking included) before writing code. The two T4 runs that did produce code
 passed all hidden tests. Role `builder_deepseek_32k` (same model, 32000 cap) tests whether the cap, not the
 model, caused the failures. The per-run token cap was raised to 250000 so 3 attempts fit.
+
+## Reviewer benchmark (added 2026-11-29)
+
+`python -m m0.review` (workflow "M0 reviewer benchmark") gives a candidate reviewer eight pull-request
+diffs: six with one realistic bug each, two clean with a harmless rewrite. The reviewer sees the task
+statement, the unchanged given files and the diff, never the tests, and uses the factory's own review
+prompt. Scoring is automatic: a bug is *flagged* if the verdict is REQUEST CHANGES and *located* if the
+reply also names the function that holds the bug (strict detection, used for the pass rule). A clean diff
+that is flagged is a false alarm. Pass rule: strict detection of at least 5 of 6 and at most 1 false alarm.
+Results go to `m0_reviews.csv` on the `cost-log` branch. `tests/m0/test_review.py` proves that every bug
+fails the hidden builder tests and every clean case passes them.
+Limits: only one pass of eight cases per run; location words are a simple keyword match; the bugs are
+mutations of reference solutions, not bugs a model made.
