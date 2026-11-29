@@ -2,3 +2,4 @@ timestamp,issue_or_pr,role,model,input_tokens,output_tokens,cost_usd
 2026-11-29T16:40:52+00:00,issue-3,builder,mock-cheap,81,4,0.000011
 2026-11-29T17:38:33+00:00,pr-4,reviewer,mock-mid,4022,4,0.002023
 2026-11-29T18:06:08+00:00,smoke,smoke,deepseek-flash,37,12,0.000026
+2026-11-29T18:17:51+00:00,pr-5,reviewer,mock-mid,20096,4,0.010060
