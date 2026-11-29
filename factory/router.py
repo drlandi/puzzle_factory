@@ -46,6 +46,13 @@ class Router:
         self._guard = BudgetGuard(config.budget.warn_usd, config.budget.stop_usd)
         self._run = RunLimits(config.budget.max_tokens_per_run)
 
+    def model_of(self, role: str) -> str:
+        """The model id a role currently points to (for result tables)."""
+        spec = self._config.roles.get(role)
+        if spec is None:
+            raise UnknownRoleError(f"role '{role}' is not configured")
+        return spec.model
+
     def call(
         self, role: str, prompt: str, *, ref: str, system: str | None = None
     ) -> Completion:

@@ -1,0 +1,21 @@
+# Roles used ONLY by the M0 builder benchmark (python -m m0.run). Normal roles stay in roles.toml.
+# One role per candidate builder. To test another model: add a provider (if new), a price in
+# prices.toml, an API key secret in GitHub, and a role here named builder_<something>.
+
+[budget]
+warn_usd = "15.00"
+stop_usd = "20.00"
+max_tokens_per_run = 100000   # per benchmark run (up to 3 attempts), estimated before and counted after
+
+[providers.deepseek]
+kind = "openai_compat"
+base_url = "https://api.deepseek.com"
+api_key_env = "DEEPSEEK_API_KEY"
+
+# deepseek-flash defaults to thinking mode; hidden reasoning tokens are billed as output, so the
+# output cap is generous. The benchmark records the real token counts.
+[roles.builder_deepseek]
+provider = "deepseek"
+model = "deepseek-flash"
+family = "deepseek"
+max_output_tokens = 8192

@@ -9,7 +9,7 @@ dependencies = []
 dev = ["pytest", "hypothesis", "ruff", "mypy"]
 
 [tool.setuptools]
-packages = ["engine", "games", "generators", "factory"]
+packages = ["engine", "games", "generators", "factory", "m0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -20,4 +20,5 @@ line-length = 100
 
 [tool.mypy]
 strict = true
-files = ["engine", "factory"]
+files = ["engine", "factory", "m0"]
+exclude = ["^m0/(tasks|given|reference)/"]

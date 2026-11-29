@@ -1,0 +1,45 @@
+# M0 builder benchmark runner
+
+Implements section 4 of `M0_BENCHMARK_PLAN.md` (builder protocol). The reviewer protocol (seeded-bug test) is a later PR.
+
+## What one run does
+
+1. The runner builds a prompt from the task text (`m0/tasks/<task>/task.md`), the provided files and the **visible** tests.
+2. It calls the chosen role through the router (budget guard and cost log always apply) and extracts the first fenced python block.
+3. It runs the visible tests. If they fail it retries, up to 3 attempts, showing the model its previous code and the visible-test output (never the hidden tests).
+4. After the last attempt it runs the **hidden** tests once, plus ruff and mypy --strict on the file.
+5. It appends one row to `m0_runs.csv` and prints a table with **cost per accepted solution** (total cost / runs that pass the hidden tests).
+
+On GitHub, run it from Actions -> "M0 builder benchmark" -> Run workflow (branch `main`). Results land on the `cost-log` branch next to `costs.csv`.
+
+## Tasks
+
+| Task | Builder writes | Provided to the builder |
+|---|---|---|
+| T1 parse | `parse.py` (`parse_level`) | `state.py` |
+| T2 move | `moves.py` (`apply_move`, `is_won`) | `state.py`, `parse.py` (reference) |
+| T3 undo | `undo.py` (`Game`) | `state.py`, `parse.py`, `moves.py` (references) |
+
+Each task has `task.md`, `test_visible.py` and `test_hidden.py` under `m0/tasks/<task>/`. Reference solutions live in `m0/reference/` and are tested against both test files.
+
+## Money limits (three layers)
+
+- `--max-usd` (workflow input, default 1.00): stops the benchmark when all logged calls whose ref starts with `m0-` add up to this amount. The M0 plan's total cap is $3.
+- The router's monthly guard ($15 warn, $20 stop) and the per-run token cap in `config/m0.toml`.
+- The provider's own balance: DeepSeek simply stops when the prepaid balance is zero.
+
+The cap is checked **before each run**, so one run can overshoot it by at most one run's cost (a few cents at DeepSeek prices).
+
+## How we know the hidden tests are worth anything
+
+`tests/m0/test_tasks.py` takes each reference solution, applies 19 one-line mistakes (push two boxes, swapped row/column, undo that does not pop, history shared between games, ...) and requires the hidden tests to fail on every one. Writing this test found a real gap (a swapped row/column for the player went unnoticed) which is now covered.
+
+## Known limitations (honest list)
+
+1. **The hidden tests were drafted by Claude, not by the human owner.** The M0 plan says human-written. They have not been reviewed by a human yet. Until they are, treat M0 results as provisional.
+2. **The hidden tests are in a public repository.** A future model could have seen them in training. Acceptable for a first benchmark; noted.
+3. **Model-written code is executed.** It runs on a throw-away GitHub runner with a 60 s timeout and an environment without API keys or tokens (tested). It is **not** network- or filesystem-isolated.
+4. **Only DeepSeek is configured.** Other candidates need an account, a secret, a price entry and a role in `config/m0.toml`.
+5. **Thinking mode:** deepseek-flash reasons by default and bills hidden reasoning tokens as output. The output cap is 8192 tokens. If the logged tokens disagree with DeepSeek's Usage page, fix the adapter before trusting cost numbers.
+6. **Tiny samples:** 3 tasks x a few runs is a smoke-level benchmark, not statistics. Report spreads, not just averages.
+7. **The 70 percent threshold** is applied to run-level hidden-test success (all hidden tests of a task must pass for the run to count as accepted).

@@ -10,3 +10,7 @@
 /factory/costs.py @drlandi
 /factory/budget.py @drlandi
 /scripts/ @drlandi
+# Benchmark acceptance tests and reference solutions: only a human may change them.
+/m0/tasks/ @drlandi
+/m0/given/ @drlandi
+/m0/reference/ @drlandi

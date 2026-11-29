@@ -5,10 +5,10 @@
 | `ci.yml` | every PR and every push to `main` | ruff, mypy, pytest. Job name: `checks` (required by the `protect main` ruleset). |
 | `reviewer.yml` | a PR is opened, updated or reopened | One reviewer-role model call on the PR diff, posts a comment with the cost. |
 | `builder.yml` | you add the label `approved` to an issue | One builder-role model call, posts an implementation **plan** as a comment. It does not write code or open PRs yet. |
-
 | `smoke.yml` | you press **Run workflow** (manual only, `main` only) | One tiny call (a few dozen tokens) to the real `deepseek-flash` model using the `DEEPSEEK_API_KEY` secret. Logs the cost and prints it in the run summary. |
+| `m0_builder.yml` | you press **Run workflow** (manual, `main` only) | The M0 builder benchmark for one role (see `docs/m0_runner.md`). Spends real money: cents. |
 
-The reviewer and builder workflows use the **mock** provider until milestone M0 chooses real models, so they cannot spend money. Only `smoke.yml` touches a real provider, and only when you start it by hand.
+The reviewer and builder workflows use the **mock** provider until milestone M0 chooses real models, so they cannot spend money. Only `smoke.yml` and `m0_builder.yml` touch a real provider, and only when you start them by hand.
 
 ## Smoke test: what it proves and what it does not
 
