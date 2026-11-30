@@ -1,8 +1,14 @@
 name: CI
+
+# workflow_dispatch lets the factory start CI by hand on a branch it pushed. Pull requests opened
+# with the workflow's own token do not trigger pull_request runs (a GitHub safety rule); starting the
+# workflow explicitly is the documented exception. The check is named "checks" like the PR run, so the
+# branch rule that requires "checks" is satisfied by it. Run with: gh workflow run ci.yml --ref <branch>
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

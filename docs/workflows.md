@@ -48,3 +48,11 @@ Why not an Actions artifact? Artifacts expire and cannot be appended to across r
 4. **`cost-log` history is public** (the repo is public). It contains only timestamps, PR/issue numbers, model names, token counts and costs.
 5. **Nothing here was run on real GitHub yet.** The CLI and the cost-log script are tested locally (script against a local bare git repo). The YAML parses, but the first real run happens after merge.
 6. **The reviewer and builder prompts are first drafts**; they will be tuned in M0 with real models.
+
+## CI on factory branches (added 2026-11-30)
+
+A pull request opened by a workflow with the built-in token does not start `pull_request` workflows, so
+CI would never run on it. `ci.yml` therefore also has a `workflow_dispatch` trigger: after pushing its branch
+the factory starts CI on that branch with `gh workflow run ci.yml --ref <branch>` (needs `actions: write`
+on that workflow). The check is named `checks`, the same as the pull request run, so the required-check
+rule is met. Untested until the dummy-branch test described in the pull request that added this.
