@@ -192,7 +192,7 @@ def test_missing_provider_instance(tmp_path: Path) -> None:
 
 def test_build_router_from_default_files(tmp_path: Path) -> None:
     router = build_router(
-        ROOT / "config" / "roles.toml",
+        ROOT / "config" / "roles_mock.toml",
         ROOT / "config" / "prices.toml",
         tmp_path / "costs.csv",
         environ={},

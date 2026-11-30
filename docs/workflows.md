@@ -8,7 +8,7 @@
 | `smoke.yml` | you press **Run workflow** (manual only, `main` only) | One tiny call (a few dozen tokens) to the real `deepseek-flash` model using the `DEEPSEEK_API_KEY` secret. Logs the cost and prints it in the run summary. |
 | `m0_builder.yml` | you press **Run workflow** (manual, `main` only) | The M0 builder benchmark for one role (see `docs/m0_runner.md`). Spends real money: cents. |
 
-The reviewer and builder workflows use the **mock** provider until milestone M0 chooses real models, so they cannot spend money. Only `smoke.yml` and `m0_builder.yml` touch a real provider, and only when you start them by hand.
+Since 2026-11-29 the **Reviewer** workflow (Claude Haiku 5.5) and the **Builder** workflow (Gemini 3.1 Flash-Lite) call real models and spend real money, a fraction of a cent per run, limited by the router's budget guard ($15 warn, $20 stop). The Builder still only posts an implementation plan; writing code and opening a pull request is not built yet. `smoke.yml`, `m0_builder.yml` and `m0_reviewer.yml` call real providers only when you start them by hand. Tests use `config/roles_mock.toml`, which cannot spend money.
 
 ## Smoke test: what it proves and what it does not
 

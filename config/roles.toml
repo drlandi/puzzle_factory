@@ -1,49 +1,53 @@
 # Role -> model assignments, providers and budget.
 #
-# Real models are chosen in milestone M0 after the benchmark (docs/M0_BENCHMARK_PLAN.md).
-# Until then every role uses the mock provider, so nothing in this file can spend money.
+# Chosen from the M0 benchmark (metrics/m0-benchmark.md, 2026-11-29). Provisional: small samples.
+#   builder    Gemini 3.1 Flash-Lite  correct on every hard-tier run, about $0.001 per accepted solution
+#   reviewer   Claude Haiku 5.5       located 6/6 seeded bugs, 1/2 false alarms, about $0.0006 per review
+#   planner    Claude Haiku 5.5       not benchmarked as a planner
+#   escalation Claude Sonnet 5.5      NOT benchmarked; stronger model for when the builder fails
+# Second reviewer for risky changes (not wired in yet): DeepSeek flash, 5/6 located, 0/2 false alarms.
 #
 # Swapping a model = edit the 'model' line of a role here,
 #   + add a price entry in prices.toml (the router refuses models without a price),
 #   + add a provider adapter only if the provider is new.
 # API keys are NEVER written here: 'api_key_env' names an environment variable
-# (in GitHub Actions: a repository secret).
+# (in GitHub Actions: a repository secret). Every provider listed here needs its key wherever the
+# factory runs, so the Builder and Reviewer workflows pass both secrets.
 
 [budget]
 warn_usd = "15.00"          # warning at this monthly spend
 stop_usd = "20.00"          # hard stop: all calls refused at or above this
 max_tokens_per_run = 200000 # per workflow run, estimated before and counted after each call
 
-[providers.mock]
-kind = "mock"
+[providers.gemini]
+kind = "gemini"
+api_key_env = "GEMINI_API_KEY"
 
-# Example of a real provider (not used yet; verify base_url in the provider's docs):
-# [providers.deepseek]
-# kind = "openai_compat"
-# base_url = "https://api.deepseek.com"
-# api_key_env = "DEEPSEEK_API_KEY"
+[providers.anthropic]
+kind = "anthropic"
+api_key_env = "ANTHROPIC_API_KEY"
 
 # The reviewer must come from a different model family than the builder (enforced on load).
 [roles.builder]
-provider = "mock"
-model = "mock-cheap"
-family = "mock_a"
-max_output_tokens = 4096
+provider = "gemini"
+model = "gemini-3.1-flash-lite"
+family = "google"
+max_output_tokens = 8192
 
 [roles.reviewer]
-provider = "mock"
-model = "mock-mid"
-family = "mock_b"
-max_output_tokens = 2048
+provider = "anthropic"
+model = "claude-haiku-5-5"
+family = "anthropic"
+max_output_tokens = 4096
 
 [roles.planner]
-provider = "mock"
-model = "mock-strong"
-family = "mock_c"
+provider = "anthropic"
+model = "claude-haiku-5-5"
+family = "anthropic"
 max_output_tokens = 4096
 
 [roles.escalation]
-provider = "mock"
-model = "mock-strong"
-family = "mock_c"
-max_output_tokens = 4096
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+family = "anthropic"
+max_output_tokens = 8192

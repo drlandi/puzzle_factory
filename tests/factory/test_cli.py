@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def make_router(log: Path, stop: str = "20") -> Router:
-    config = load_config(ROOT / "config" / "roles.toml")
+    config = load_config(ROOT / "config" / "roles_mock.toml")
     prices = load_prices(ROOT / "config" / "prices.toml")
     if stop != "20":
         tiny = replace(config.budget, warn_usd=Decimal(stop) / 2, stop_usd=Decimal(stop))
