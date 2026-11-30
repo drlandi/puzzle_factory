@@ -39,7 +39,7 @@ jobs:
             --title "TEST ONLY: CI dispatch experiment $RUN_ID (do not merge)" \
             --body "Opened by a workflow with the built-in token to test whether a manually dispatched CI run satisfies the required check. Close without merging."
 
-      - name: Does a pull_request CI run start by itself? (expected: no)
+      - name: "Does a pull_request CI run start by itself? (expected: no)"
         run: |
           sleep 45
           count=$(gh run list --workflow ci.yml --branch "$BRANCH" --event pull_request --json databaseId --jq length)
