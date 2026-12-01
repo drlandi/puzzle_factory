@@ -2,6 +2,7 @@
 
     python -m factory.cli review --ref pr-12 --input diff.txt --output review.md --cost-log costs.csv
     python -m factory.cli build  --ref issue-7 --input issue.md --output build.md --cost-log costs.csv
+    python -m factory.cli code   --ref issue-7 --input issue.md --output pr_body.md --cost-log costs.csv
     python -m factory.cli smoke  --ref smoke --output smoke.md --cost-log costs.csv --config config/smoke.toml \
         --role smoke_anthropic
 
@@ -18,6 +19,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from .builder import IssueError, parse_issue, report, run_build
 from .errors import BudgetExceededError, FactoryError, RunLimitExceededError
 from .router import Completion, Router, build_router
 
@@ -39,6 +41,7 @@ SMOKE_PROMPT = "Reply with the single word OK."
 EXIT_OK = 0
 EXIT_ERROR = 2
 EXIT_REFUSED = 3
+EXIT_CHECKS_FAILED = 1
 
 
 def read_limited(path: Path) -> str:
@@ -70,19 +73,43 @@ def run_command(
     return router.call("builder", "Issue:\n\n" + text, ref=ref, system=BUILD_SYSTEM)
 
 
+def run_code_command(args: argparse.Namespace, router: Router | None) -> int:
+    """`code`: build files for an approved issue. Exit 0 all checks passed, 1 checks failed."""
+    try:
+        spec = parse_issue(args.input.read_text(encoding="utf-8", errors="replace"))
+        active = router or build_router(args.config, args.prices, args.cost_log, only_role="builder")
+        model = active.model_of("builder")
+        result = run_build(active, spec, args.repo, ref=args.ref)
+    except (BudgetExceededError, RunLimitExceededError) as error:
+        args.output.write_text(
+            f"**The factory refused to call a model:** {error}\n\nNo money was spent.\n", encoding="utf-8"
+        )
+        return EXIT_REFUSED
+    except (FactoryError, IssueError, OSError) as error:
+        args.output.write_text(f"**The factory failed:** {error}\n", encoding="utf-8")
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_ERROR
+    args.output.write_text(report(spec, result, model), encoding="utf-8")
+    return EXIT_OK if result.passed else EXIT_CHECKS_FAILED
+
+
 def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int:
     parser = argparse.ArgumentParser(prog="factory.cli")
-    parser.add_argument("command", choices=["review", "build", "smoke"])
+    parser.add_argument("command", choices=["review", "build", "code", "smoke"])
     parser.add_argument("--ref", required=True, help="e.g. pr-12 or issue-7 (goes in the cost log)")
     parser.add_argument("--input", type=Path, help="required for review and build")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--cost-log", required=True, type=Path)
+    parser.add_argument("--repo", type=Path, default=ROOT, help="code only: working tree to write into")
     parser.add_argument("--role", default="smoke", help="smoke only: which role to call")
     parser.add_argument("--config", type=Path, default=ROOT / "config" / "roles.toml")
     parser.add_argument("--prices", type=Path, default=ROOT / "config" / "prices.toml")
     args = parser.parse_args(argv)
     if args.command != "smoke" and args.input is None:
         parser.error(f"--input is required for {args.command}")
+
+    if args.command == "code":
+        return run_code_command(args, router)
 
     try:
         active = router or build_router(
