@@ -49,17 +49,17 @@ Why not an Actions artifact? Artifacts expire and cannot be appended to across r
 5. **Nothing here was run on real GitHub yet.** The CLI and the cost-log script are tested locally (script against a local bare git repo). The YAML parses, but the first real run happens after merge.
 6. **The reviewer and builder prompts are first drafts**; they will be tuned in M0 with real models.
 
-## CI on factory branches (added 2026-11-30, UNTESTED)
+## CI on factory branches (tested 2026-11-30)
 
-A pull request opened by a workflow with the built-in token does not start `pull_request` workflows, so
-CI would not run on it. `ci.yml` therefore also has a `workflow_dispatch` trigger. After pushing its branch,
-the factory starts CI on that branch with `gh workflow run ci.yml --ref <branch>`. The job that runs gives the
-token running that command `actions: write` permission in its own workflow file.
+A pull request opened by a workflow with the built-in token does not start CI by itself. GitHub creates the
+`pull_request` runs of CI and Reviewer but holds them in "action required" until a maintainer approves them.
 
-What is **not yet confirmed**: that GitHub accepts the check from a dispatched run as the required check
-`checks` on the pull request. The test is a dummy branch and pull request after this change is merged.
-If it fails, the fallback is a fine-grained personal access token or a bot account.
+Tested with a throwaway workflow (PR #16, since closed):
+- A manually dispatched `ci.yml` run on the branch passed, but it did **not** satisfy the required check `checks`.
+  The pull request stayed blocked ("Expected, waiting for status to be reported"). Dispatch is therefore not used.
+- After the maintainer clicked **Approve workflows to run** on the pull request, CI and Reviewer ran, `checks`
+  turned green and Merge became available.
 
-Two rules follow either way. A dispatched run is tied to one commit, so the factory must dispatch again
-after every push to the branch, or the required check could be green for code that never ran CI. And no
-step in `ci.yml` may read `github.event.pull_request`, because it is empty under `workflow_dispatch`.
+Rule: every factory-opened PR needs one extra click, **Approve workflows to run**, before checks run. This is
+part of the human review step; no token or bot account is needed. The setting "Allow GitHub Actions to create
+and approve pull requests" must stay ticked. Approving runs the PR's own workflow files, so look at the diff first.

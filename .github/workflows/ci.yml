@@ -1,16 +1,11 @@
 name: CI
 
-# workflow_dispatch lets the factory start CI by hand on a branch it pushed. Pull requests opened
-# with a workflow's own token do not trigger pull_request runs (a GitHub safety rule); starting a
-# workflow explicitly is the documented exception. The job is named "checks" like the pull request run,
-# so it SHOULD satisfy the branch rule that requires "checks". That is untested (see docs/workflows.md).
-# A dispatched run belongs to one commit: start it again after every push. No step reads
-# github.event.pull_request, so the jobs work under this event. Run with: gh workflow run ci.yml --ref <branch>
+# Pull requests opened by the factory with a workflow token wait for a maintainer to click
+# "Approve workflows to run"; after that this job runs as usual (tested 2026-11-30, docs/workflows.md).
 on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
