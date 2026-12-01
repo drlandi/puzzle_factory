@@ -1,0 +1,59 @@
+# Sokoban: rules specification (v1, human-approved by merging)
+
+This file is the single source of truth for the rules. `tests/games/sokoban/rules/test_rules.py` checks it.
+If code and this file disagree, the code is wrong.
+
+## Level format (text)
+
+One character per cell, rows separated by a newline:
+
+| char | meaning |
+|---|---|
+| `#` | wall |
+| space | empty floor |
+| `@` | player on floor |
+| `+` | player standing on a goal |
+| `$` | box on floor |
+| `*` | box standing on a goal |
+| `.` | empty goal |
+
+Rules for a valid level (otherwise `ValueError`):
+- exactly one player (`@` or `+`);
+- at least one box, and **number of boxes == number of goals** (`*` and `+` count as a box/goal where they apply: `*` is one box and one goal, `+` is one goal);
+- no other characters. Rows may have different lengths: a shorter row is padded on the right with walls up to the longest row, so every state is a full rectangle.
+- A trailing newline and leading or trailing empty lines are ignored. Leading spaces in a row are part of the row.
+
+Coordinates are `(row, column)`, 0-based, row 0 at the top, column 0 at the left of the longest-row grid.
+
+## State
+
+`State` is an immutable (frozen) dataclass, hashable and comparable by value, with these fields:
+`walls`, `goals`, `boxes` (each `frozenset[tuple[int, int]]`), `player` (`tuple[int, int]`), `height` and `width` (ints, number of rows and length of the longest row).
+`walls` holds the `#` cells, including the padding walls added to short rows. Cells outside the `height` x `width` rectangle are outside the grid.
+
+## Moves
+
+A move is one of the strings `"U"`, `"D"`, `"L"`, `"R"` (up = row - 1, down = row + 1, left = column - 1, right = column + 1).
+The target cell is the cell next to the player in that direction.
+
+1. If the target is a wall or outside the grid: the move is illegal.
+2. If the target has no box: the player walks there.
+3. If the target has a box, the box is pushed to the cell beyond it (same direction), and the player takes the target cell. This is legal only if the cell beyond is inside the grid, not a wall and has no other box. Otherwise the move is illegal.
+4. Boxes are never pulled. The player never swaps places with a box. Only one box can be pushed at a time.
+
+Goals are not obstacles: players and boxes may stand on them and leave them freely.
+
+`legal_moves(state)` returns the legal moves in the fixed order `U, D, L, R`.
+`apply(state, move)` returns a new state; the old state is unchanged. An illegal move (including any string other than the four letters) raises `engine.base.IllegalMoveError`.
+
+## Win condition
+
+`is_won(state)` is true exactly when every box stands on a goal (`boxes == goals`). The player's position does not matter. A level that is already won at the start is valid.
+
+## Serialization
+
+`serialize(state)` writes the level format above: every row has exactly `width` characters, rows joined by `\n`, no trailing newline. `deserialize(serialize(s)) == s` for every state, and for a level text that is rectangular and has no trailing newline, `serialize(deserialize(text)) == text`.
+
+## Class
+
+`games/sokoban/rules.py` defines `SokobanGame(level_text: str)` (a subclass of `engine.base.Game`), plus the frozen dataclass `SokobanState`. `SokobanGame.initial_state()` is `deserialize(level_text)`. The constructor raises `ValueError` for an invalid level.

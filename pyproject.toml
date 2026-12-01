@@ -20,5 +20,5 @@ line-length = 100
 
 [tool.mypy]
 strict = true
-files = ["engine", "factory", "m0"]
+files = ["engine", "games", "factory", "m0"]
 exclude = ["^m0/(tasks|given|reference)/"]

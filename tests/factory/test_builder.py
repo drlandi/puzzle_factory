@@ -194,3 +194,12 @@ def test_cli_code_exit_codes(tmp_path: Path, repo: Path) -> None:
     assert run_cli(tmp_path, repo, ISSUE, ScriptedProvider(BAD)) == EXIT_CHECKS_FAILED
     assert run_cli(tmp_path, repo, "No sections here", ScriptedProvider(GOOD)) == EXIT_ERROR
     assert "Files to write" in (tmp_path / "pr_body.md").read_text(encoding="utf-8")
+
+
+def test_skipped_tests_do_not_count_as_passing(tmp_path: Path, repo: Path) -> None:
+    (repo / "tests" / "test_adder.py").write_text(
+        "import pytest\n\npytest.importorskip('games.no_such_module')\n", encoding="utf-8"
+    )
+    result = run_build(make_router(tmp_path, ScriptedProvider(GOOD)), parse_issue(ISSUE), repo,
+                       ref="issue-1", max_attempts=1)  # fmt: skip
+    assert not result.passed and "skipped" in result.attempts[0].problem
