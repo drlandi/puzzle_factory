@@ -3,15 +3,23 @@ name: Builder
 # Runs when YOU add the label "approved" to an issue. Only people with write access can add labels,
 # so strangers cannot trigger it by opening issues.
 #
-# In this first version the builder only posts an implementation PLAN as a comment (mock model).
-# Writing code and opening a pull request comes in a later PR, after the M0 benchmark.
+# The builder reads the issue (format: docs/builder.md), asks the builder model for the files the
+# issue lists, runs ruff, mypy and the tests named in the issue, and opens a pull request:
+#   all checks passed   -> normal pull request ("Closes #N")
+#   checks still failing -> DRAFT pull request, so a human sees the honest state
+# The pull request then waits for you to click "Approve workflows to run" (GitHub holds back CI on
+# pull requests opened with the built-in token), and for your review and merge.
+#
+# Safety: model-written code only runs in the "Build" step. That step has no GitHub token (checkout
+# does not keep one) and the checks run in a clean environment without API keys.
 on:
   issues:
     types: [labeled]
 
 permissions:
-  contents: write        # push the cost log to the "cost-log" branch only
-  issues: write          # post the plan comment
+  contents: write        # push the factory/... branch and the cost-log branch
+  issues: write          # comment on the issue
+  pull-requests: write   # open the pull request
 
 concurrency:
   group: factory-cost-log
@@ -21,37 +29,73 @@ jobs:
   build:
     if: github.event.label.name == 'approved'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
-      GH_TOKEN: ${{ github.token }}
-      GITHUB_TOKEN: ${{ github.token }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
-      ISSUE_TITLE: ${{ github.event.issue.title }}
-      ISSUE_BODY: ${{ github.event.issue.body }}
     steps:
       - name: Check out the default branch (trusted factory code)
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Plan the issue, log the cost, post the comment
+      - name: Install tools
+        run: pip install -e ".[dev]"
+
+      - name: Fetch the cost log
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/cost_log.sh fetch "$RUNNER_TEMP/cost_log"
+
+      - name: Build (model-written code runs here; no GitHub token in this step)
+        id: build
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           printf '%s\n\n%s\n' "$ISSUE_TITLE" "$ISSUE_BODY" > "$RUNNER_TEMP/issue.md"
-          bash scripts/cost_log.sh fetch "$RUNNER_TEMP/cost_log"
           set +e
-          python -m factory.cli build \
+          python -m factory.cli code \
             --ref "issue-$ISSUE_NUMBER" \
             --input "$RUNNER_TEMP/issue.md" \
-            --output "$RUNNER_TEMP/plan.md" \
+            --output "$RUNNER_TEMP/pr_body.md" \
             --cost-log "$RUNNER_TEMP/cost_log/costs.csv"
-          status=$?
-          set -e
-          bash scripts/cost_log.sh publish "$RUNNER_TEMP/cost_log" "cost log: build plan for issue-$ISSUE_NUMBER"
-          if [ -f "$RUNNER_TEMP/plan.md" ]; then
-            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/plan.md"
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the cost log, open the pull request or comment on the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ steps.build.outputs.status }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          bash scripts/cost_log.sh publish "$RUNNER_TEMP/cost_log" "cost log: builder for issue-$ISSUE_NUMBER"
+          git add -- engine games generators
+          if [ "$STATUS" = "0" ] || [ "$STATUS" = "1" ]; then
+            if git diff --cached --quiet; then
+              gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/pr_body.md"
+              exit 1
+            fi
+            branch="factory/issue-$ISSUE_NUMBER-$GITHUB_RUN_ID"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -b "$branch"
+            git commit -m "Builder: $ISSUE_TITLE (issue #$ISSUE_NUMBER)"
+            encoded="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+            git -c "http.extraheader=AUTHORIZATION: basic ${encoded}" push origin "$branch"
+            flag=""
+            if [ "$STATUS" = "0" ]; then
+              printf '\n\nCloses #%s\n' "$ISSUE_NUMBER" >> "$RUNNER_TEMP/pr_body.md"
+            else
+              flag="--draft"
+            fi
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+              --title "Builder: $ISSUE_TITLE" --body-file "$RUNNER_TEMP/pr_body.md" $flag
+          else
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/pr_body.md"
+            exit 1
           fi
-          exit $status
