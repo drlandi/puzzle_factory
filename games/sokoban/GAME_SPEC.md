@@ -65,3 +65,17 @@ Goals are not obstacles: players and boxes may stand on them and leave them free
 - `engine.search.shortest_path(game, max_states=200_000)` does a breadth-first search over `game.legal_moves` / `game.apply` from `game.initial_state()` and returns a **shortest** list of moves that reaches a state with `is_won` true. An already-won start returns `[]`. If the search finishes without reaching a won state it returns `None` (proven unsolvable). If more than `max_states` distinct states have been reached before it can decide, it raises `engine.search.SearchLimitError`. States must be hashable. Moves are tried in the order given by `legal_moves`.
 - `games.sokoban.solver.solve(level_text, max_states=200_000)` returns `Solution(moves, pushes)` or `None`. `Solution` is a frozen dataclass: `moves` is a string of `U/D/L/R` with the **minimum number of moves**, `pushes` is how many of those moves pushed a box. It raises `ValueError` for an invalid level and lets `SearchLimitError` through. (SPEC.md asks for minimum *pushes*; v1 minimises *moves*, which is simpler to prove. Minimum pushes is a later issue.)
 - Both are pure: no I/O, no randomness, same input gives the same output.
+
+## Levels (v1)
+
+A level is **shipped** only if the solver proves it solvable and its minimum number of moves is recorded
+(SPEC.md section 4). The shipped levels live in `games/sokoban/level_data/`:
+
+- one `<name>.txt` file per level, containing the level text in the format above (names: lowercase letters, digits, `_`);
+- `index.txt`: one line per level, `<name> <min_moves>`, in the order the levels are played. Blank lines and lines starting with `#` are ignored.
+
+`games/sokoban/levels.py` provides:
+
+- `Level`: frozen dataclass with `name: str`, `text: str` (the file content with trailing newlines removed) and `min_moves: int`.
+- `load_levels(directory: Path | None = None) -> list[Level]`: reads `index.txt` and the level files from `directory` (default: `level_data` next to `levels.py`) and returns the levels in index order. It raises `ValueError` for: a line that is not `<name> <integer >= 1>`, a duplicate name, an index entry whose `.txt` file is missing, and a `.txt` file in the directory that is not listed in the index.
+- `check_levels(levels, max_states=200_000) -> list[str]`: proves each level with `games.sokoban.solver.solve` and returns one problem string per bad level, each containing the level's name; an empty list means every level is fine. Problems: the text is invalid (string contains `invalid`), the level is unsolvable (contains `unsolvable`), the search limit was hit (contains `search limit`), or the solver's minimum differs from `min_moves` (contains `min_moves`). A level that is already won (minimum 0) is also a problem (contains `already won`).
