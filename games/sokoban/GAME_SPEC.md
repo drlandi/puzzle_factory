@@ -57,3 +57,11 @@ Goals are not obstacles: players and boxes may stand on them and leave them free
 ## Class
 
 `games/sokoban/rules.py` defines `SokobanGame(level_text: str)` (a subclass of `engine.base.Game`), plus the frozen dataclass `SokobanState`. `SokobanGame.initial_state()` is `deserialize(level_text)`. The constructor raises `ValueError` for an invalid level.
+
+## Solver (v1)
+
+`engine/search.py` provides the generic search; `games/sokoban/solver.py` uses it for Sokoban.
+
+- `engine.search.shortest_path(game, max_states=200_000)` does a breadth-first search over `game.legal_moves` / `game.apply` from `game.initial_state()` and returns a **shortest** list of moves that reaches a state with `is_won` true. An already-won start returns `[]`. If the search finishes without reaching a won state it returns `None` (proven unsolvable). If more than `max_states` distinct states have been reached before it can decide, it raises `engine.search.SearchLimitError`. States must be hashable. Moves are tried in the order given by `legal_moves`.
+- `games.sokoban.solver.solve(level_text, max_states=200_000)` returns `Solution(moves, pushes)` or `None`. `Solution` is a frozen dataclass: `moves` is a string of `U/D/L/R` with the **minimum number of moves**, `pushes` is how many of those moves pushed a box. It raises `ValueError` for an invalid level and lets `SearchLimitError` through. (SPEC.md asks for minimum *pushes*; v1 minimises *moves*, which is simpler to prove. Minimum pushes is a later issue.)
+- Both are pure: no I/O, no randomness, same input gives the same output.
