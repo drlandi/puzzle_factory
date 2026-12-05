@@ -68,6 +68,9 @@ def repo(tmp_path: Path) -> Path:
     (root / "games" / "__init__.py").write_text("", encoding="utf-8")
     (root / "docs" / "notes.md").write_text("Adding means plus.", encoding="utf-8")
     (root / "tests" / "test_adder.py").write_text(TEST, encoding="utf-8")
+    (root / "pyproject.toml").write_text(
+        '[tool.mypy]\nstrict = true\nfiles = ["games"]\n', encoding="utf-8"
+    )
     return root
 
 
@@ -203,3 +206,10 @@ def test_skipped_tests_do_not_count_as_passing(tmp_path: Path, repo: Path) -> No
     result = run_build(make_router(tmp_path, ScriptedProvider(GOOD)), parse_issue(ISSUE), repo,
                        ref="issue-1", max_attempts=1)  # fmt: skip
     assert not result.passed and "skipped" in result.attempts[0].problem
+
+
+def test_lint_problem_anywhere_in_the_repo_fails_the_build(tmp_path: Path, repo: Path) -> None:
+    (repo / "docs" / "stray.py").write_text("import sys\nimport os\n", encoding="utf-8")
+    result = run_build(make_router(tmp_path, ScriptedProvider(GOOD)), parse_issue(ISSUE), repo,
+                       ref="issue-1", max_attempts=1)  # fmt: skip
+    assert not result.passed and result.attempts[0].problem.startswith("ruff failed")
