@@ -1,0 +1,9 @@
+# name min_moves  (min_moves is proven by the solver; see tests/games/sokoban/rules/test_levels.py)
+first_push 1
+long_corridor 3
+turn 5
+two_boxes 6
+crossroads 11
+tight_spot 14
+pillars 15
+workshop 30
