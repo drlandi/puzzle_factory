@@ -62,4 +62,4 @@ max_output_tokens = 8192
 provider = "deepseek"
 model = "deepseek-flash"
 family = "deepseek"
-max_output_tokens = 16000   # DeepSeek spends hidden thinking tokens inside this cap (see M0 findings)
+max_output_tokens = 32000   # DeepSeek spends hidden thinking tokens inside this cap; 16000 gave EMPTY text on the 11K-token spec review (2026-12-05)
