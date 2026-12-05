@@ -9,9 +9,8 @@ import pytest
 
 pytest.importorskip("games.sokoban.rules")
 
-from games.sokoban.rules import SokobanGame
-
 from engine.base import Game, IllegalMoveError
+from games.sokoban.rules import SokobanGame
 
 CORRIDOR = "#####\n#@$.#\n#####"
 PLAZA = "#######\n#  .  #\n# $@  #\n#  $  #\n#  .  #\n#######"

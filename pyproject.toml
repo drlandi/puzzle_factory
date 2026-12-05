@@ -22,3 +22,7 @@ line-length = 100
 strict = true
 files = ["engine", "games", "factory", "m0"]
 exclude = ["^m0/(tasks|given|reference)/"]
+
+[tool.ruff.lint.isort]
+# Fixed list, so import order does not change depending on which files exist yet.
+known-first-party = ["engine", "games", "generators", "factory", "m0"]

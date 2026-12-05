@@ -183,8 +183,8 @@ def run_checks(spec: IssueSpec, root: Path) -> str:
     run_cmd(["ruff", "check", "--fix", "--quiet", *files], root)  # import order etc.
     problems: list[str] = []
     for name, args in (
-        ("ruff", ["ruff", "check", "--output-format", "concise", *files]),
-        ("mypy", ["mypy", *files]),
+        ("ruff", ["ruff", "check", "--output-format", "concise", "."]),  # whole repo, like CI
+        ("mypy", ["mypy"]),  # uses the project config, like CI
         ("pytest", [py, "-m", "pytest", "-q", "-x", "--no-header", *spec.test_files]),
     ):
         code, output = run_cmd(args, root)
