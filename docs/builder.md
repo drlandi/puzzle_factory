@@ -43,3 +43,7 @@ The first line is the title. Then three bullet lists under these exact headings:
 - Only one model reviews; the second reviewer (DeepSeek) is not wired in.
 - The model's code runs on the runner with no network isolation. Only the step that runs it has no GitHub token.
 - `engine/base.py` is protected by this code only; CODEOWNERS is not set up yet.
+
+## Judges for a bug fix (xfail)
+
+A judge test for code that already exists cannot be skipped until the module exists, and it would turn CI red if it simply failed. So it is marked `@pytest.mark.xfail(strict=False)`: CI stays green while the bug exists, and once the fix lands the test passes (xpassed). The builder treats `xfailed` in the test output like `skipped`: not good enough. After the fix is merged, a human removes the markers in a small PR.

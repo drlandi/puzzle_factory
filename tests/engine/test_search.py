@@ -90,3 +90,36 @@ def test_same_input_gives_same_output() -> None:
 
 def test_search_limit_error_is_a_runtime_error() -> None:
     assert issubclass(SearchLimitError, RuntimeError)
+
+
+class Cycle(Game[int, str]):
+    """Two states, 0 and 1, that only lead to each other. Never won."""
+
+    def initial_state(self) -> int:
+        return 0
+
+    def legal_moves(self, state: int) -> list[str]:
+        return ["flip"]
+
+    def apply(self, state: int, move: str) -> int:
+        return 1 - state
+
+    def is_won(self, state: int) -> bool:
+        return False
+
+    def serialize(self, state: int) -> str:
+        return str(state)
+
+    def deserialize(self, text: str) -> int:
+        return int(text)
+
+
+@pytest.mark.xfail(reason="fixed by the batch builder issue", strict=False)
+def test_start_state_is_counted_once_when_a_move_returns_to_it() -> None:
+    # exactly 2 distinct states exist, so a limit of 2 is enough to prove "unsolvable"
+    assert shortest_path(Cycle(), max_states=2) is None
+
+
+def test_one_state_too_few_still_raises() -> None:
+    with pytest.raises(SearchLimitError):
+        shortest_path(Cycle(), max_states=1)
