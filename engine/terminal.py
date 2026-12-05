@@ -5,10 +5,10 @@ CLEAR: Final = "\x1b[2J\x1b[H"
 
 
 class Playable(Protocol):
+    done: bool
+
     def handle_key(self, key: str) -> None: ...
     def frame(self) -> str: ...
-    @property
-    def done(self) -> bool: ...
 
 
 def read_key(read_char: Callable[[], str]) -> str:
@@ -18,24 +18,59 @@ def read_key(read_char: Callable[[], str]) -> str:
     if c == "\x03":
         return "q"
     if c == "\x1b":
-        c2 = read_char()
-        if c2 == "[":
-            c3 = read_char()
-            mapping: Final = {"A": "UP", "B": "DOWN", "C": "RIGHT", "D": "LEFT"}
-            return mapping.get(c3, "ESC")
+        seq = read_char()
+        if seq == "[":
+            code = read_char()
+            if code == "A":
+                return "UP"
+            if code == "B":
+                return "DOWN"
+            if code == "C":
+                return "RIGHT"
+            if code == "D":
+                return "LEFT"
         return "ESC"
     return c
 
 
-def run(session: Playable, read_key_func: Callable[[], str], write: Callable[[str], None]) -> None:
-    def refresh() -> None:
-        write(CLEAR + session.frame() + "\n")
+def make_key_reader(read_char: Callable[[], str]) -> Callable[[], str]:
+    buffer: list[str] = []
 
-    refresh()
+    def reader() -> str:
+        if buffer:
+            return buffer.pop(0)
+
+        char = read_char()
+        if char == "":
+            raise EOFError
+
+        if char == "\x03":
+            return "q"
+
+        if char == "\x1b":
+            seq = read_char()
+            if seq == "[":
+                code = read_char()
+                if code in ("A", "B", "C", "D"):
+                    return {"A": "UP", "B": "DOWN", "C": "RIGHT", "D": "LEFT"}[code]
+                if code != "":
+                    buffer.append(code)
+                return "ESC"
+            if seq != "":
+                buffer.append(seq)
+            return "ESC"
+
+        return char
+
+    return reader
+
+
+def run(session: Playable, read_key: Callable[[], str], write: Callable[[str], None]) -> None:
+    write(CLEAR + session.frame() + "\n")
     while not session.done:
         try:
-            key = read_key_func()
+            key = read_key()
         except EOFError:
             break
         session.handle_key(key)
-        refresh()
+        write(CLEAR + session.frame() + "\n")

@@ -1,8 +1,6 @@
+import re
 from dataclasses import dataclass
 from pathlib import Path
-
-from engine.search import SearchLimitError
-from games.sokoban.solver import solve
 
 
 @dataclass(frozen=True)
@@ -16,68 +14,69 @@ def load_levels(directory: Path | None = None) -> list[Level]:
     if directory is None:
         directory = Path(__file__).parent / "level_data"
 
-    index_path = directory / "index.txt"
-    if not index_path.exists():
-        raise ValueError("index.txt not found")
+    index_file = directory / "index.txt"
+    if not index_file.exists():
+        return []
 
     levels: list[Level] = []
     seen_names: set[str] = set()
-    found_files: set[str] = set()
 
-    for line in index_path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
+    for line in index_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
             continue
 
-        parts = stripped.split()
+        parts = line.split()
         if len(parts) != 2:
-            raise ValueError(f"Invalid index line: {line}")
+            raise ValueError("Invalid index format")
 
         name, min_moves_str = parts
-        if name in seen_names:
-            raise ValueError(f"Duplicate level name: {name}")
+        if not re.fullmatch(r"[a-z0-9_]+", name):
+            raise ValueError("Invalid level name")
+        if not re.fullmatch(r"[0-9]+", min_moves_str):
+            raise ValueError("Invalid min_moves format")
 
-        try:
-            min_moves = int(min_moves_str)
-        except ValueError:
-            raise ValueError(f"Invalid min_moves: {min_moves_str}")
-
+        min_moves = int(min_moves_str)
         if min_moves < 1:
-            raise ValueError(f"min_moves must be >= 1: {min_moves}")
+            raise ValueError("min_moves must be >= 1")
+        if name in seen_names:
+            raise ValueError("Duplicate level name")
 
-        text_path = directory / f"{name}.txt"
-        if not text_path.exists():
-            raise ValueError(f"Level file missing: {text_path.name}")
+        txt_path = directory / f"{name}.txt"
+        if not txt_path.exists():
+            raise ValueError("Level file missing")
 
-        text = text_path.read_text(encoding="utf-8").rstrip("\n")
-        levels.append(Level(name, text, min_moves))
+        levels.append(Level(name, txt_path.read_text(encoding="utf-8").rstrip("\n"), min_moves))
         seen_names.add(name)
-        found_files.add(f"{name}.txt")
 
-    for f in directory.glob("*.txt"):
-        if f.name != "index.txt" and f.name not in found_files:
-            raise ValueError(f"File in directory not listed in index: {f.name}")
+    for path in directory.glob("*.txt"):
+        if path.stem not in seen_names:
+            raise ValueError("File not in index")
 
     return levels
 
 
 def check_levels(levels: list[Level], max_states: int = 200_000) -> list[str]:
-    problems: list[str] = []
-    for level in levels:
+    from games.sokoban.solver import solve
+
+    problems = []
+    for lv in levels:
         try:
-            solution = solve(level.text, max_states=max_states)
-        except ValueError:
-            problems.append(f"Level {level.name} is invalid")
+            sol = solve(lv.text, max_states=max_states)
+        except RuntimeError as e:
+            if "search limit" in str(e).lower():
+                problems.append(f"{lv.name}: search limit")
+            else:
+                problems.append(f"{lv.name}: {e}")
             continue
-        except SearchLimitError:
-            problems.append(f"Level {level.name} reached search limit")
+        except ValueError as e:
+            problems.append(f"{lv.name}: {e}")
             continue
 
-        if solution is None:
-            problems.append(f"Level {level.name} is unsolvable")
-        elif len(solution.moves) == 0:
-            problems.append(f"Level {level.name} is already won")
-        elif len(solution.moves) != level.min_moves:
-            problems.append(f"Level {level.name} has wrong min_moves (expected {level.min_moves}, got {len(solution.moves)})")
-
+        if sol is None:
+            problems.append(f"{lv.name}: unsolvable")
+        elif len(sol.moves) == 0:
+            problems.append(f"{lv.name}: already won")
+        elif len(sol.moves) != lv.min_moves:
+            problems.append(f"{lv.name}: min_moves mismatch")
     return problems
