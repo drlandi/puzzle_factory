@@ -165,9 +165,11 @@ class OpenAICompatProvider:
         base_url: str,
         http_post: HttpPost = urllib_post,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        disable_thinking: bool = False,
     ) -> None:
         self._api_key = api_key
         self._post = http_post
+        self._disable_thinking = disable_thinking
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
 
@@ -179,6 +181,8 @@ class OpenAICompatProvider:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
         body: JsonDict = {"model": model, "messages": messages, "max_tokens": max_output_tokens}
+        if self._disable_thinking:
+            body["thinking"] = {"type": "disabled"}  # DeepSeek: no hidden reasoning tokens
         headers = {
             "authorization": f"Bearer {self._api_key}",
             "content-type": "application/json",
@@ -211,7 +215,9 @@ def _build_one(
             key, http_post, base_url=spec.base_url or "https://generativelanguage.googleapis.com"
         )
     if spec.kind == "openai_compat" and spec.base_url:
-        return OpenAICompatProvider(key, spec.base_url, http_post)
+        return OpenAICompatProvider(
+            key, spec.base_url, http_post, disable_thinking=spec.disable_thinking
+        )
     raise ConfigError(f"cannot build provider '{name}' of kind '{spec.kind}'")
 
 

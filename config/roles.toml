@@ -32,6 +32,7 @@ api_key_env = "ANTHROPIC_API_KEY"
 kind = "openai_compat"
 base_url = "https://api.deepseek.com"
 api_key_env = "DEEPSEEK_API_KEY"
+disable_thinking = true   # DeepSeek flash otherwise burns its whole output cap on hidden reasoning (empty text, 2 runs, 2026-12-05)
 
 # The reviewer must come from a different model family than the builder (enforced on load).
 [roles.builder]
@@ -62,4 +63,4 @@ max_output_tokens = 8192
 provider = "deepseek"
 model = "deepseek-flash"
 family = "deepseek"
-max_output_tokens = 32000   # DeepSeek spends hidden thinking tokens inside this cap; 16000 gave EMPTY text on the 11K-token spec review (2026-12-05)
+max_output_tokens = 8000

@@ -18,6 +18,7 @@ class ProviderSpec:
     kind: str
     api_key_env: str | None
     base_url: str | None
+    disable_thinking: bool = False
 
 
 @dataclass(frozen=True)
@@ -102,7 +103,12 @@ def _parse_provider(name: str, table: dict[str, Any]) -> ProviderSpec:
         raise ConfigError(f"{where} needs 'api_key_env' (the environment variable with the key)")
     if kind == "openai_compat" and not base_url:
         raise ConfigError(f"{where} needs 'base_url' for kind 'openai_compat'")
-    return ProviderSpec(kind=kind, api_key_env=api_key_env, base_url=base_url)
+    disable_thinking = table.get("disable_thinking", False)
+    if not isinstance(disable_thinking, bool):
+        raise ConfigError(f"{where}.disable_thinking must be true or false")
+    return ProviderSpec(
+        kind=kind, api_key_env=api_key_env, base_url=base_url, disable_thinking=disable_thinking
+    )
 
 
 def _parse_role(name: str, table: dict[str, Any], providers: dict[str, ProviderSpec]) -> ModelSpec:
