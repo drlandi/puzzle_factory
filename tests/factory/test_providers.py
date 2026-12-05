@@ -98,6 +98,19 @@ def test_openai_compatible_request_and_response() -> None:
     assert (result.text, result.input_tokens, result.output_tokens) == ("done", 9, 3)
 
 
+def test_openai_compatible_can_disable_thinking() -> None:
+    reply = {
+        "choices": [{"message": {"content": "ok"}}],
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1},
+    }
+    off = FakeHttp(reply)
+    OpenAICompatProvider("K", "https://x", off, disable_thinking=True).complete("m", None, "hi", 8)
+    assert off.body["thinking"] == {"type": "disabled"}
+    default = FakeHttp(reply)
+    OpenAICompatProvider("K", "https://x", default).complete("m", None, "hi", 8)
+    assert "thinking" not in default.body
+
+
 @pytest.mark.parametrize(
     "provider",
     [
