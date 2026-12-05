@@ -56,6 +56,16 @@ def test_trailing_newline_and_blank_lines_are_ignored() -> None:
     assert game("\n" + CORRIDOR + "\n\n").initial_state() == plain
 
 
+def test_interior_all_space_rows_are_kept() -> None:
+    # Regression: found by the reviewer on PR #21 (rows made only of spaces were dropped).
+    level = "#####\n#@  #\n     \n# $.#\n#####"
+    state = game(level).initial_state()
+    assert state.height == 5
+    assert state.boxes == frozenset({(3, 2)})
+    assert state.player == (1, 1)
+    assert state.goals == frozenset({(3, 3)})
+
+
 def test_short_rows_are_padded_with_walls() -> None:
     state = game("#####\n#@$.#\n###").initial_state()
     assert (state.height, state.width) == (3, 5)

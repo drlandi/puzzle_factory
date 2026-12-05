@@ -101,7 +101,16 @@ class SokobanGame(Game[SokobanState, str]):
 
     def deserialize(self, text: str) -> SokobanState:
         raw_lines = text.splitlines()
-        lines = [line for line in raw_lines if line.strip()]
+        
+        # Strip only leading and trailing empty lines
+        start = 0
+        while start < len(raw_lines) and not raw_lines[start].strip():
+            start += 1
+        end = len(raw_lines)
+        while end > start and not raw_lines[end - 1].strip():
+            end -= 1
+            
+        lines = raw_lines[start:end]
         if not lines:
             raise ValueError("Invalid level")
 
