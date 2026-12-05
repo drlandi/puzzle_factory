@@ -79,3 +79,46 @@ A level is **shipped** only if the solver proves it solvable and its minimum num
 - `Level`: frozen dataclass with `name: str`, `text: str` (the file content with trailing newlines removed) and `min_moves: int`.
 - `load_levels(directory: Path | None = None) -> list[Level]`: reads `index.txt` and the level files from `directory` (default: `level_data` next to `levels.py`) and returns the levels in index order. It raises `ValueError` for: a line that is not `<name> <integer >= 1>`, a duplicate name, an index entry whose `.txt` file is missing, and a `.txt` file in the directory that is not listed in the index.
 - `check_levels(levels, max_states=200_000) -> list[str]`: proves each level with `games.sokoban.solver.solve` and returns one problem string per bad level, each containing the level's name; an empty list means every level is fine. Problems: the text is invalid (string contains `invalid`), the level is unsolvable (contains `unsolvable`), the search limit was hit (contains `search limit`), or the solver's minimum differs from `min_moves` (contains `min_moves`). A level that is already won (minimum 0) is also a problem (contains `already won`).
+
+## Playing in the terminal (v1)
+
+Three small pieces. The first two are pure and fully tested; the third touches the real keyboard and screen and is tried by hand.
+
+### `games/sokoban/session.py`: `Session`
+
+`Session(levels: list[Level])` (raises `ValueError` for an empty list) plays the levels in order. Attributes: `level_index: int` (0-based), `state: SokobanState`, `moves: int`, `pushes: int`, `done: bool`.
+Each level starts with `moves == 0`, `pushes == 0` and an empty undo history.
+
+`handle_key(key: str) -> None`:
+
+| key | effect |
+|---|---|
+| `w` `a` `s` `d` or `UP` `LEFT` `DOWN` `RIGHT` | try the move `U` `L` `D` `R`. Ignored (nothing changes, nothing counted) if illegal or if the level is already won. A legal move adds 1 to `moves`, and 1 to `pushes` if a box moved, and is stored for undo |
+| `u` | undo the last counted move: restore the state and subtract it from `moves` (and `pushes` if it was a push). Nothing happens if there is nothing to undo |
+| `r` | restart the current level (state, counters and history reset) |
+| `n` | only when the current level is won: go to the next level (reset as above). If it was the last level, set `done` instead |
+| `q` | set `done` |
+| anything else | ignored |
+
+After `done` is set, every key is ignored.
+
+`frame() -> str` returns exactly these lines joined by `\n`, with no trailing newline:
+
+```
+Sokoban - level {level_index + 1}/{number of levels}: {name}
+{serialize(state), the board rows}
+Moves: {moves}  Pushes: {pushes}  Best: {min_moves}
+{status line, empty string when there is nothing to say}
+Keys: wasd/arrows move, u undo, r restart, q quit
+```
+
+The status line is `Solved! Press n for the next level.` when the level is won and it is not the last one, and `Solved the last level! Press n to finish.` when it is the last one. Otherwise it is empty (the line stays, so frames always have the same number of lines apart from the board).
+
+### `engine/terminal.py`
+
+- `read_key(read_char: Callable[[], str]) -> str`: reads one key. `""` from `read_char` means end of input and raises `EOFError`. `"\x1b"` followed by `"["` and one of `A B C D` returns `UP`, `DOWN`, `RIGHT`, `LEFT`; an escape that is not followed by `[` and a letter returns `"ESC"`; `"\x03"` (Ctrl-C) returns `"q"`; any other character is returned as it is.
+- `run(session, read_key, write) -> None` where `session` has `handle_key(str)`, `frame() -> str` and `done: bool` (a `Protocol` named `Playable`), `read_key: Callable[[], str]`, `write: Callable[[str], None]`. It calls `write(CLEAR + session.frame() + "\n")` once at the start and once after every key it handles, and stops as soon as `session.done` is true or `read_key` raises `EOFError`. `CLEAR` is the module constant `"\x1b[2J\x1b[H"`.
+
+### `games/sokoban/__main__.py`
+
+`python -m games.sokoban` runs `engine.terminal.run` on a `Session(load_levels())`, reading single keys from the real terminal in cbreak mode (`tty.setcbreak`, restored in a `finally`) and writing to `sys.stdout` (flushed). If stdin is not a terminal it prints a short message to stderr and exits with status 1. It contains no game logic. It is not covered by tests: the human plays it.
