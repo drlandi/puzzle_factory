@@ -2,7 +2,7 @@ import sys
 import termios
 import tty
 
-from engine.terminal import read_key, run
+from engine.terminal import make_key_reader, run
 from games.sokoban.levels import load_levels
 from games.sokoban.session import Session
 
@@ -31,7 +31,10 @@ def main() -> None:
             sys.stdout.write(s)
             sys.stdout.flush()
 
-        run(session, lambda: read_key(get_char), writer)
+        key_reader = make_key_reader(get_char)
+        run(session, key_reader, writer)
+    except KeyboardInterrupt:
+        sys.exit(0)
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 

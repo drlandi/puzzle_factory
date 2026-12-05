@@ -27,6 +27,38 @@ def read_key(read_char: Callable[[], str]) -> str:
     return c
 
 
+def make_key_reader(read_char: Callable[[], str]) -> Callable[[], str]:
+    pushed: list[str] = []
+
+    def get_char() -> str:
+        if pushed:
+            return pushed.pop(0)
+        return read_char()
+
+    def reader() -> str:
+        c = get_char()
+        if c == "":
+            raise EOFError
+        if c == "\x03":
+            return "q"
+        if c == "\x1b":
+            c2 = get_char()
+            if c2 == "[":
+                c3 = get_char()
+                mapping: Final = {"A": "UP", "B": "DOWN", "C": "RIGHT", "D": "LEFT"}
+                if c3 in mapping:
+                    return mapping[c3]
+                if c3 != "":
+                    pushed.append(c3)
+                return "ESC"
+            if c2 != "":
+                pushed.append(c2)
+            return "ESC"
+        return c
+
+    return reader
+
+
 def run(session: Playable, read_key_func: Callable[[], str], write: Callable[[str], None]) -> None:
     def refresh() -> None:
         write(CLEAR + session.frame() + "\n")
