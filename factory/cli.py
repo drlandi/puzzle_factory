@@ -27,9 +27,13 @@ ROOT = Path(__file__).resolve().parents[1]
 MAX_INPUT_CHARS = 60_000  # about 20K tokens: caps what one call can cost
 
 REVIEW_SYSTEM = (
-    "You are a strict code reviewer for a small Python project. Reply with: a one-line verdict "
-    "(APPROVE or REQUEST CHANGES), then a short list of concrete problems with file names. "
-    "Do not praise. If you are unsure, say so."
+    "You are a strict code reviewer for a small Python project. You get a DIFF and a CONTEXT block "
+    "(file list, game specs, full changed files, related tests). Reply with a one-line verdict "
+    "(APPROVE or REQUEST CHANGES), then at most 6 concrete problems, most serious first, each naming "
+    "the file and function. Rules: judge correctness against the spec first, style last. Report only "
+    "problems you can point to in the code you were shown. If the context lists tests for a module, "
+    "do not say tests are missing. Do not guess about files you cannot see; put anything unverifiable "
+    "in ONE final line starting 'Unverified:'. Do not praise."
 )
 BUILD_SYSTEM = (
     "You are a software engineer. Read the issue and reply with a short implementation plan: "

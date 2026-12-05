@@ -37,3 +37,21 @@ Definitions: SPEC.md section 7.
 Cheap model + strict judges produced working-to-spec code for about a cent, but the judges were not strict enough,
 and CI plus the cross-family reviewer each caught a problem the builder's own gate missed. That is the factory
 working as designed, and also a measured reminder that passing tests is not the same as correct.
+
+## Runs 2 to 4 (2026-12-05)
+
+| Run | Issue -> PR | Builder attempts | Builder cost | Reviewer cost | CI first try | Human interventions |
+|---|---|---|---|---|---|---|
+| 2 | #24 rules bug (all-space rows) -> #25 | 1 of 3 | $0.003649 | $0.000729 | pass | 1 commit: regression test added by hand (fails on old code, passes on fix) |
+| 3 | #27 generic search -> #29 | 2 of 3 (attempt 1 failed mypy) | $0.002890 | $0.000715 | pass | none |
+| 4 | #28 Sokoban solver -> #30 | 1 of 3 | $0.001605 | $0.000727 | pass | none |
+
+Judges for runs 3 and 4 (25 tests incl. a brute-force "nothing shorter exists" check) were merged before the builder ran.
+All three PRs were merged by the human after reading the code and the review. Month total logged: about $0.035 of the $15 warn level.
+
+### Reviewer quality, measured on these PRs
+
+- **Run 2:** useful minor point (empty interior lines behaviour changed too, which matches the spec), the rest style.
+- **Run 3:** one real efficiency finding (start state not marked visited: one repeated expansion, wrong state count by one, answers correct). Not fixed; recorded here as a small follow-up.
+- **Run 4:** one false claim (said `None` also means "limit hit"; it raises `SearchLimitError`). About 7 of 8 points were "I cannot see file X" or "no tests in the diff".
+- **Cause:** the reviewer only saw the diff. Fix (this PR): `factory/review_context.py` adds the file list, GAME_SPEC.md files, the full changed files and related tests, and the prompt now forbids guessing about unseen files. **Not re-benchmarked yet**; the effect is measured on the next PRs (count of findings that are context gaps).

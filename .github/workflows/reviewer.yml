@@ -60,6 +60,10 @@ jobs:
             exit 0
           fi
           git -C pr diff "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/diff.txt"
+          # Context (specs, changed files, related tests) is read from the PR checkout as data only.
+          if [ -f trusted/factory/review_context.py ]; then
+            (cd trusted && python -m factory.review_context --repo ../pr --base "$BASE_SHA" --head "$HEAD_SHA") >> "$RUNNER_TEMP/diff.txt"
+          fi
           bash trusted/scripts/cost_log.sh fetch "$RUNNER_TEMP/cost_log"
           set +e
           (cd trusted && python -m factory.cli review \
