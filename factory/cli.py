@@ -143,6 +143,16 @@ def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int
         print(f"error: {error}", file=sys.stderr)
         return EXIT_ERROR
 
+    if not done.text.strip():
+        args.output.write_text(
+            "**The model returned no text.** It most likely used its whole output limit "
+            f"({done.output_tokens} tokens) on hidden reasoning. Raise `max_output_tokens` of role "
+            f"`{done.role}` in config/roles.toml. The call was still paid for." + footer(done),
+            encoding="utf-8",
+        )
+        print("error: the model returned no text", file=sys.stderr)
+        return EXIT_ERROR
+
     args.output.write_text(done.text.strip() + footer(done), encoding="utf-8")
     return EXIT_OK
 
