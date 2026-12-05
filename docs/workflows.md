@@ -63,3 +63,12 @@ Tested with a throwaway workflow (PR #16, since closed):
 Rule: every factory-opened PR needs one extra click, **Approve workflows to run**, before checks run. This is
 part of the human review step; no token or bot account is needed. The setting "Allow GitHub Actions to create
 and approve pull requests" must stay ticked. Approving runs the PR's own workflow files, so look at the diff first.
+
+## Reviewer context (added 2026-12-05)
+
+The reviewer gets the diff plus a CONTEXT block built by `factory/review_context.py` from the PR checkout, read as
+data and never executed: the list of files, every `GAME_SPEC.md`, the full current text of changed Python files
+outside `tests/`, and tests whose file name contains a changed module's name. Limits: 12,000 characters per file,
+30,000 in total, and the whole reviewer input is still capped at 60,000 characters (the diff comes first, so a very
+large diff pushes the context out). Reason: in builder runs 1 to 4 most reviewer findings were "I cannot see the tests
+or the other file". The workflow only adds the context when the base branch already contains the module.
