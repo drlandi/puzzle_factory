@@ -46,6 +46,7 @@ EXIT_OK = 0
 EXIT_ERROR = 2
 EXIT_REFUSED = 3
 EXIT_CHECKS_FAILED = 1
+DEFAULT_ROLES = {"smoke": "smoke", "review": "reviewer", "build": "builder"}
 
 
 def read_limited(path: Path) -> str:
@@ -67,14 +68,19 @@ def footer(done: Completion) -> str:
 
 
 def run_command(
-    router: Router, command: str, *, ref: str, text: str, role: str = "smoke"
+    router: Router, command: str, *, ref: str, text: str, role: str, system: str | None = None
 ) -> Completion:
-    """One model call: `review` -> reviewer role, `build` -> builder role, `smoke` -> smoke role."""
+    """One model call: `review` -> reviewer role, `build` -> builder role, `smoke` -> smoke role.
+
+    `role` is always given (default per command: see DEFAULT_ROLES). `system` replaces the built-in
+    review prompt, used for reviews that are not of a diff (for example a spec review).
+    """
     if command == "smoke":
         return router.call(role, SMOKE_PROMPT, ref=ref)
     if command == "review":
-        return router.call("reviewer", "Review this diff:\n\n" + text, ref=ref, system=REVIEW_SYSTEM)
-    return router.call("builder", "Issue:\n\n" + text, ref=ref, system=BUILD_SYSTEM)
+        prefix = "Review this diff:\n\n" if system is None else "Material to review:\n\n"
+        return router.call(role, prefix + text, ref=ref, system=system or REVIEW_SYSTEM)
+    return router.call(role, "Issue:\n\n" + text, ref=ref, system=BUILD_SYSTEM)
 
 
 def run_code_command(args: argparse.Namespace, router: Router | None) -> int:
@@ -105,7 +111,8 @@ def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--cost-log", required=True, type=Path)
     parser.add_argument("--repo", type=Path, default=ROOT, help="code only: working tree to write into")
-    parser.add_argument("--role", default="smoke", help="smoke only: which role to call")
+    parser.add_argument("--role", help="role to call (default: smoke, reviewer or builder by command)")
+    parser.add_argument("--system-file", type=Path, help="review only: use this text as the system prompt")
     parser.add_argument("--config", type=Path, default=ROOT / "config" / "roles.toml")
     parser.add_argument("--prices", type=Path, default=ROOT / "config" / "prices.toml")
     args = parser.parse_args(argv)
@@ -114,14 +121,16 @@ def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int
 
     if args.command == "code":
         return run_code_command(args, router)
+    role = args.role or DEFAULT_ROLES[args.command]
 
     try:
         active = router or build_router(
             args.config, args.prices, args.cost_log,
-            only_role=args.role if args.command == "smoke" else None,
+            only_role=role,
         )
+        system = args.system_file.read_text(encoding="utf-8") if args.system_file else None
         text = "" if args.command == "smoke" else read_limited(args.input)
-        done = run_command(active, args.command, ref=args.ref, text=text, role=args.role)
+        done = run_command(active, args.command, ref=args.ref, text=text, role=role, system=system)
     except (BudgetExceededError, RunLimitExceededError) as error:
         args.output.write_text(
             f"**The factory refused to call a model:** {error}\n\nNo money was spent.\n",

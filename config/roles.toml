@@ -5,7 +5,8 @@
 #   reviewer   Claude Haiku 5.5       located 6/6 seeded bugs, 1/2 false alarms, about $0.0006 per review
 #   planner    Claude Haiku 5.5       not benchmarked as a planner
 #   escalation Claude Sonnet 5.5      NOT benchmarked; stronger model for when the builder fails
-# Second reviewer for risky changes (not wired in yet): DeepSeek flash, 5/6 located, 0/2 false alarms.
+# second_reviewer  DeepSeek flash: 5/6 located, 0/2 false alarms. Used for the independent spec/test review
+#                  (workflow spec_review.yml); not yet part of the normal PR review.
 #
 # Swapping a model = edit the 'model' line of a role here,
 #   + add a price entry in prices.toml (the router refuses models without a price),
@@ -26,6 +27,11 @@ api_key_env = "GEMINI_API_KEY"
 [providers.anthropic]
 kind = "anthropic"
 api_key_env = "ANTHROPIC_API_KEY"
+
+[providers.deepseek]
+kind = "openai_compat"
+base_url = "https://api.deepseek.com"
+api_key_env = "DEEPSEEK_API_KEY"
 
 # The reviewer must come from a different model family than the builder (enforced on load).
 [roles.builder]
@@ -51,3 +57,9 @@ provider = "anthropic"
 model = "claude-sonnet-5-5"
 family = "anthropic"
 max_output_tokens = 8192
+
+[roles.second_reviewer]
+provider = "deepseek"
+model = "deepseek-flash"
+family = "deepseek"
+max_output_tokens = 16000   # DeepSeek spends hidden thinking tokens inside this cap (see M0 findings)

@@ -1,0 +1,60 @@
+name: Independent spec review
+
+# Manual only. Sends the Sokoban specification, the Game interface and all the judge tests to the
+# second reviewer (DeepSeek, a different model family from the builder and from the main reviewer)
+# and posts its findings as a comment on the issue you name. One call, about a cent.
+# The job runs only on `main`, and the files it sends are the ones on `main`.
+on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to post the findings on"
+        required: true
+
+permissions:
+  contents: write   # cost log branch
+  issues: write     # post the comment
+
+concurrency:
+  group: factory-cost-log
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      ISSUE_NUMBER: ${{ inputs.issue_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Review
+        run: |
+          bash scripts/cost_log.sh fetch "$RUNNER_TEMP/cost_log"
+          {
+            for f in games/sokoban/GAME_SPEC.md engine/base.py tests/games/sokoban/rules/test_*.py tests/engine/test_*.py; do
+              printf '\n===== %s =====\n' "$f"
+              cat "$f"
+            done
+          } > "$RUNNER_TEMP/material.txt"
+          set +e
+          python -m factory.cli review \
+            --role second_reviewer \
+            --ref "spec-review" \
+            --system-file prompts/spec_review.txt \
+            --input "$RUNNER_TEMP/material.txt" \
+            --output "$RUNNER_TEMP/findings.md" \
+            --cost-log "$RUNNER_TEMP/cost_log/costs.csv"
+          status=$?
+          set -e
+          bash scripts/cost_log.sh publish "$RUNNER_TEMP/cost_log" "cost log: independent spec review"
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/findings.md"
+          exit $status

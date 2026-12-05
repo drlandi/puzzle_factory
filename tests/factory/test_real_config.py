@@ -87,14 +87,27 @@ def test_real_roles_are_the_m0_choices_and_priced() -> None:
     for role in config.roles.values():
         prices.price(role.model)
         assert role.provider in config.providers
-    assert set(config.providers) == {"gemini", "anthropic"}
+    assert set(config.providers) == {"gemini", "anthropic", "deepseek"}
+    assert config.roles["second_reviewer"].model == "deepseek-flash"
+    assert config.roles["second_reviewer"].family not in {"google", "anthropic"}
 
 
-def test_real_config_needs_both_keys_and_builds_with_them() -> None:
+def test_real_config_needs_all_keys_and_builds_with_them() -> None:
     from factory.providers import build_providers
 
     config = load_config(ROOT / "config" / "roles.toml")
     with pytest.raises(Exception, match="API_KEY"):
         build_providers(config, environ={})
-    built = build_providers(config, environ={"GEMINI_API_KEY": "x", "ANTHROPIC_API_KEY": "y"})
-    assert set(built) == {"gemini", "anthropic"}
+    built = build_providers(
+        config, environ={"GEMINI_API_KEY": "x", "ANTHROPIC_API_KEY": "y", "DEEPSEEK_API_KEY": "z"}
+    )
+    assert set(built) == {"gemini", "anthropic", "deepseek"}
+
+
+def test_builder_and_reviewer_runs_do_not_need_the_deepseek_key(tmp_path: Path) -> None:
+    from factory.router import build_router
+
+    config, prices, log = ROOT / "config" / "roles.toml", ROOT / "config" / "prices.toml", tmp_path / "c.csv"
+    keys = {"GEMINI_API_KEY": "x", "ANTHROPIC_API_KEY": "y"}
+    assert build_router(config, prices, log, environ=keys, only_role="builder").model_of("builder")
+    assert build_router(config, prices, log, environ=keys, only_role="reviewer").model_of("reviewer")

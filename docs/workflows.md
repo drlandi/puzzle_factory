@@ -72,3 +72,14 @@ outside `tests/`, and tests whose file name contains a changed module's name. Li
 30,000 in total, and the whole reviewer input is still capped at 60,000 characters (the diff comes first, so a very
 large diff pushes the context out). Reason: in builder runs 1 to 4 most reviewer findings were "I cannot see the tests
 or the other file". The workflow only adds the context when the base branch already contains the module.
+
+## Independent spec review (added 2026-12-05)
+
+`spec_review.yml` (manual, main only) sends `GAME_SPEC.md`, `engine/base.py` and every judge test to the role
+`second_reviewer` (DeepSeek flash: a family that neither builds nor does the normal review) with the prompt in
+`prompts/spec_review.txt`, and posts the findings as a comment on the issue number you type. One call, about a cent.
+Purpose: the specs and tests were written with the same assistant family as the main reviewer, so this is a check
+against shared blind spots. Findings are read by a human; nothing is changed automatically.
+
+`factory.cli review/build` now load only the provider of the role they call, so adding the DeepSeek provider to
+`config/roles.toml` does not require the DeepSeek key in the Builder or Reviewer workflows.
