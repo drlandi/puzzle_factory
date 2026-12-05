@@ -117,3 +117,6 @@ timestamp,issue_or_pr,role,model,input_tokens,output_tokens,cost_usd
 2026-12-01T00:00:36+00:00,pr-17,reviewer,claude-haiku-5-5,2837,1631,0.001100
 2026-12-01T00:18:36+00:00,pr-18,reviewer,claude-haiku-5-5,13435,4096,0.003392
 2026-12-01T00:30:00+00:00,pr-19,reviewer,claude-haiku-5-5,7243,4096,0.002773
+2026-12-05T14:36:16+00:00,issue-20,builder,gemini-3.1-flash-lite,4255,1294,0.003005
+2026-12-05T14:36:22+00:00,issue-20,builder,gemini-3.1-flash-lite,5934,1311,0.003450
+2026-12-05T14:36:26+00:00,issue-20,builder,gemini-3.1-flash-lite,5951,1404,0.003594
