@@ -52,7 +52,7 @@ Goals are not obstacles: players and boxes may stand on them and leave them free
 
 ## Serialization
 
-`serialize(state)` writes the level format above: every row has exactly `width` characters, rows joined by `\n`, no trailing newline. `deserialize(serialize(s)) == s` for every state, and for a level text that is rectangular and has no trailing newline, `serialize(deserialize(text)) == text`.
+`serialize(state)` writes the level format above, choosing each cell only from the state: a player standing on a goal is `+`, a box standing on a goal is `*`, a goal with nothing on it is `.`: every row has exactly `width` characters, rows joined by `\n`, no trailing newline. `deserialize(serialize(s)) == s` for every state, and for a level text that is rectangular and has no trailing newline, `serialize(deserialize(text)) == text`.
 
 ## Class
 
@@ -62,7 +62,7 @@ Goals are not obstacles: players and boxes may stand on them and leave them free
 
 `engine/search.py` provides the generic search; `games/sokoban/solver.py` uses it for Sokoban.
 
-- `engine.search.shortest_path(game, max_states=200_000)` does a breadth-first search over `game.legal_moves` / `game.apply` from `game.initial_state()` and returns a **shortest** list of moves that reaches a state with `is_won` true. An already-won start returns `[]`. If the search finishes without reaching a won state it returns `None` (proven unsolvable). If more than `max_states` distinct states have been reached before it can decide, it raises `engine.search.SearchLimitError`. States must be hashable. Moves are tried in the order given by `legal_moves`.
+- `engine.search.shortest_path(game, max_states=200_000)` does a breadth-first search over `game.legal_moves` / `game.apply` from `game.initial_state()` and returns a **shortest** list of moves that reaches a state with `is_won` true. An already-won start returns `[]`. If the search finishes without reaching a won state it returns `None` (proven unsolvable). If more than `max_states` distinct states have been reached before it can decide, it raises `engine.search.SearchLimitError`. States must be hashable. Moves are tried in the order given by `legal_moves`, and among several shortest paths the one found first in that order is returned (so ties are deterministic). `SearchLimitError` is a subclass of `RuntimeError`. A state counts as reached when it is first put in the queue, and the start state counts.
 - `games.sokoban.solver.solve(level_text, max_states=200_000)` returns `Solution(moves, pushes)` or `None`. `Solution` is a frozen dataclass: `moves` is a string of `U/D/L/R` with the **minimum number of moves**, `pushes` is how many of those moves pushed a box. It raises `ValueError` for an invalid level and lets `SearchLimitError` through. (SPEC.md asks for minimum *pushes*; v1 minimises *moves*, which is simpler to prove. Minimum pushes is a later issue.)
 - Both are pure: no I/O, no randomness, same input gives the same output.
 
@@ -78,7 +78,7 @@ A level is **shipped** only if the solver proves it solvable and its minimum num
 
 - `Level`: frozen dataclass with `name: str`, `text: str` (the file content with trailing newlines removed) and `min_moves: int`.
 - `load_levels(directory: Path | None = None) -> list[Level]`: reads `index.txt` and the level files from `directory` (default: `level_data` next to `levels.py`) and returns the levels in index order. It raises `ValueError` for: a line that is not `<name> <integer >= 1>`, a duplicate name, an index entry whose `.txt` file is missing, and a `.txt` file in the directory that is not listed in the index.
-- `check_levels(levels, max_states=200_000) -> list[str]`: proves each level with `games.sokoban.solver.solve` and returns one problem string per bad level, each containing the level's name; an empty list means every level is fine. Problems: the text is invalid (string contains `invalid`), the level is unsolvable (contains `unsolvable`), the search limit was hit (contains `search limit`), or the solver's minimum differs from `min_moves` (contains `min_moves`). A level that is already won (minimum 0) is also a problem (contains `already won`).
+- `check_levels(levels, max_states=200_000) -> list[str]`: proves each level with `games.sokoban.solver.solve` and returns one problem string per bad level, each containing the level's name; an empty list means every level is fine. Problems: the text is invalid (string contains `invalid`), the level is unsolvable (contains `unsolvable`), the search limit was hit (contains `search limit`), or the solver's minimum differs from `min_moves` (contains `min_moves`). A level that is already won (minimum 0) is also a problem (contains `already won`); for it only the `already won` problem is returned, not also a `min_moves` one. Problems come in the same order as the levels.
 
 ## Playing in the terminal (v1)
 
