@@ -188,8 +188,10 @@ def run_checks(spec: IssueSpec, root: Path) -> str:
         ("pytest", [py, "-m", "pytest", "-q", "-x", "--no-header", *spec.test_files]),
     ):
         code, output = run_cmd(args, root)
-        if name == "pytest" and code == 0 and ("skipped" in output or "passed" not in output):
-            code, output = 1, "tests were skipped or none ran (is the module name right?)\n" + output
+        if name == "pytest" and code == 0 and (
+            "skipped" in output or "xfailed" in output or "passed" not in output
+        ):
+            code, output = 1, "tests were skipped, expected-to-fail, or none ran (is the module name right?)\n" + output
         if code != 0:
             problems.append(f"{name} failed:\n{output.strip()[-MAX_FEEDBACK_CHARS:]}")
     return "\n\n".join(problems)

@@ -54,7 +54,9 @@ def test_load_keeps_index_order(tmp_path: Path) -> None:
     assert [lv.name for lv in load_levels(pack)] == ["b", "a"]
 
 
-@pytest.mark.parametrize("index", ["first\n", "first x\n", "first 0\n", "first -2\n", "first 1 2\n"])
+@pytest.mark.parametrize(
+    "index", ["first\n", "first x\n", "first 0\n", "first -2\n", "first 1 2\n"]
+)
 def test_bad_index_lines_raise(tmp_path: Path, index: str) -> None:
     with pytest.raises(ValueError):
         load_levels(write_pack(tmp_path / "p", index, first=GOOD))
@@ -112,3 +114,39 @@ def test_each_bad_level_gets_its_own_problem() -> None:
     levels = [Level("a", GOOD, 1), Level("b", GOOD, 9), Level("c", GOOD, 8)]
     problems = check_levels(levels)
     assert len(problems) == 2 and "b" in problems[0] and "c" in problems[1]
+
+
+# ---- names and numbers in index.txt must be plain -----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Upper 1",  # capital letters
+        "with-dash 1",
+        "dot.name 1",
+        "../outside 1",  # would read a file outside the pack directory
+        "sub/dir 1",
+        "ok +3",  # a sign is not a plain number
+        "ok -0",
+        "ok ٣",  # an Arabic-Indic digit three: int() accepts it, we do not
+        "ok 3.0",
+        "ok 0",
+    ],
+)
+@pytest.mark.xfail(reason="fixed by the batch builder issue", strict=False)
+def test_odd_names_and_numbers_are_rejected(tmp_path: Path, line: str) -> None:
+    pack = tmp_path / "pack"
+    write_pack(pack, line + "\n")
+    name = line.split()[0]
+    # make every file the line could point to exist, so only the validation can reject it
+    target = (pack / f"{name}.txt").resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(GOOD, encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_levels(pack)
+
+
+def test_plain_names_with_digits_and_underscores_are_accepted(tmp_path: Path) -> None:
+    pack = write_pack(tmp_path / "pack", "level_2b 7\n", level_2b=GOOD)
+    assert load_levels(pack) == [Level("level_2b", GOOD, 7)]
