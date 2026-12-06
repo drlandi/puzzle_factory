@@ -77,3 +77,24 @@ Total builder spend on the batch: about $0.066. A human finished #53's PR (#54) 
 3. **The cheap model has a stubborn blind spot.** On 6 attempts over 2 issues it never got `ESC [ Z` right even with the rule written in the issue; it passed the tests it was told about one at a time but regressed another. A stronger model (the unwired `escalation` role) is the designed answer; not used here.
 4. **Cost ratio:** about $0.07 of model spend against much more human and assistant effort (writing and validating judges, rewriting issues). That is the honest price of the process, to be compared with Lights Out.
 5. **Judges for bug fixes:** `xfail` + "builder rejects xfailed" works; markers removed after merge (PR following this one).
+
+## Lights Out (2026-12-05): the second game, built without touching `engine/` or `factory/`
+
+Judges first (PR #56): spec, 6 levels (minimums confirmed by brute force over every set of presses), 115 tests. Checked with a throwaway reference implementation (all pass) and 26 deliberately wrong versions (all caught). Then four builder issues, one piece each, each merged by the human before the next.
+
+| Issue -> PR | Piece | Attempts | Builder cost | Notes |
+|---|---|---|---|---|
+| #58 -> #59 | rules | 2 of 3 | $0.005123 | read by hand: matches the spec; one gap in the *judges*: a blank line inside a level is silently skipped, the spec allows blank lines only at the start and end (no test covers it) |
+| #60 -> #61 | solver | 2 of 3 | $0.003159 | the first workflow run built fine but GitHub rejected the push of the new branch (once, unexplained); re-run worked and was charged again |
+| #62 -> #63 | levels | 1 of 3 | $0.002643 | no import from `games.sokoban` although the Sokoban file was shown as a style model |
+| #64 -> #65 | session + `__main__` | 2 of 3 | $0.007815 | played in a simulated terminal: keys, frame, Ctrl-C exit 0 |
+
+Total builder spend for the game: about $0.019 (plus one repeated run, about $0.003). Full test suite after merge: 447 passed. Changes to `engine/` or `factory/` needed by this game: none. Human code fixes: none.
+
+### What it shows, and what it does not
+
+1. **The factory generalises to a second game** for the same kind of money: cheap model, strict judges, small pieces, human merges. Every piece passed on attempt 1 or 2.
+2. **The lessons of the Sokoban bug batch were applied** (new files only, existing files shown as context, one piece per issue, exact words and frames in the spec) and removed the failures seen there.
+3. **Honest limits.** Lights Out is a simpler game than Sokoban (no walls, no boxes, small state space), and the judges were written by an assistant that had just finished Sokoban, with a reference implementation at hand. This shows the process transfers; it does not show that a harder game would go as smoothly.
+4. **The expensive part is still the judges**: spec, level pack, 115 tests and 26 mutation checks cost far more effort than the $0.019 of model calls.
+5. **Reviewer:** on the big judges PR the Reviewer returned no text (4096 output tokens eaten by hidden thinking); fixed by raising the cap to 12000 (PR #57).
