@@ -5,3 +5,6 @@ three_by_three 3
 four_square 4
 far_corner 5
 big_puzzle 6
+five_easy 4
+five_mid 6
+five_hard 8

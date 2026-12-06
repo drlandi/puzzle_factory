@@ -42,14 +42,14 @@ Pressing the same cell twice restores the state.
 
 `games/lights_out/solver.py`:
 - `Solution` is a frozen dataclass with one field `presses: tuple[tuple[int, int], ...]`.
-- `solve(level_text, max_states=200_000) -> Solution | None`: uses `engine.search.shortest_path` on `LightsOutGame`. It returns a solution with the **minimum number of presses**, `None` if the level is unsolvable, and an already-won level gives `Solution(presses=())`. It raises `ValueError` for an invalid level and lets `engine.search.SearchLimitError` through. Ties follow `shortest_path` (first found in `legal_moves` order). Replaying the presses on the level always ends in a won state.
+- `solve(level_text, max_states=200_000) -> Solution | None`: solves with linear algebra over GF(2) (a system of equations, not a search), so boards up to 9x9 are instant. `max_states` is kept only so older callers still work and is **ignored**; `SearchLimitError` is never raised. Pressing a cell twice cancels, so a solution is a set of cells. It returns the solution with the **minimum number of presses**; among solutions of the same size, the one whose cells, listed in row-major order, form the smallest tuple. `presses` is always in row-major order. `None` if the level is unsolvable; an already-won level gives `Solution(presses=())`; `ValueError` for an invalid level. Replaying the presses on the level always ends in a won state.
 
 ## Levels (v1)
 
 `games/lights_out/level_data/` holds `index.txt` and one `<name>.txt` per level. `index.txt` has one line per level, `<name> <min_presses>`, in play order; blank lines and lines starting with `#` are ignored.
 `games/lights_out/levels.py` has the frozen dataclass `Level(name: str, text: str, min_presses: int)` and:
 - `load_levels(directory: Path | None = None) -> list[Level]`: reads the pack (default: `level_data` next to `levels.py`); the level file text has its trailing newlines removed. It raises `ValueError` for: a line that is not `<name> <min_presses>`, a `name` with any character other than lowercase letters `a-z`, digits and `_`, a `min_presses` that is not plain ASCII digits or is below 1, a duplicate name, an index entry whose `.txt` file is missing, and a `.txt` file in the directory that is not listed in the index. Levels come back in index order.
-- `check_levels(levels, max_states=200_000) -> list[str]`: proves each level with `solve` and returns one problem string per bad level, in level order, each containing the level's name; an empty list means all fine. Problems: invalid text (contains `invalid`), unsolvable (`unsolvable`), search limit hit (`search limit`), solver minimum differs from `min_presses` (`min_presses`), already won (`already won`; then only this problem for that level).
+- `check_levels(levels, max_states=200_000) -> list[str]`: proves each level with `solve` and returns one problem string per bad level, in level order, each containing the level's name; an empty list means all fine. Problems: invalid text (contains `invalid`), unsolvable (`unsolvable`), solver minimum differs from `min_presses` (`min_presses`), already won (`already won`; then only this problem for that level).
 
 ## Playing in the terminal (v1)
 
