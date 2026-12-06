@@ -114,7 +114,6 @@ class Cycle(Game[int, str]):
         return int(text)
 
 
-@pytest.mark.xfail(reason="fixed by the batch builder issue", strict=False)
 def test_start_state_is_counted_once_when_a_move_returns_to_it() -> None:
     # exactly 2 distinct states exist, so a limit of 2 is enough to prove "unsolvable"
     assert shortest_path(Cycle(), max_states=2) is None

@@ -134,7 +134,6 @@ def test_each_bad_level_gets_its_own_problem() -> None:
         "ok 0",
     ],
 )
-@pytest.mark.xfail(reason="fixed by the batch builder issue", strict=False)
 def test_odd_names_and_numbers_are_rejected(tmp_path: Path, line: str) -> None:
     pack = tmp_path / "pack"
     write_pack(pack, line + "\n")
