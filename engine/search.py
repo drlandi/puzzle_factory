@@ -15,13 +15,17 @@ def shortest_path(game: Game[State, Move], max_states: int = 200_000) -> list[Mo
     """Performs a breadth-first search to find the shortest path to a winning state."""
     start_node = game.initial_state()
 
+    # The start state counts as 1.
+    states_visited = 1
+    if states_visited > max_states:
+        raise SearchLimitError(f"Exceeded search limit of {max_states} states")
+
     if game.is_won(start_node):
         return []
 
     # Map state to (parent_state, move_that_got_here)
-    parent_map: dict[State, tuple[State, Move]] = {}
+    parent_map: dict[State, tuple[State, Move | None]] = {start_node: (start_node, None)}
     queue: deque[State] = deque([start_node])
-    states_visited = 1
 
     while queue:
         current_state = queue.popleft()
@@ -42,7 +46,8 @@ def shortest_path(game: Game[State, Move], max_states: int = 200_000) -> list[Mo
                     curr = next_state
                     while curr != start_node:
                         prev, m = parent_map[curr]
-                        path.append(m)
+                        if m is not None:
+                            path.append(m)
                         curr = prev
                     return path[::-1]
 
