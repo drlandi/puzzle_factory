@@ -48,8 +48,6 @@ def make_key_reader(read_char: Callable[[], str]) -> Callable[[], str]:
                 mapping: Final = {"A": "UP", "B": "DOWN", "C": "RIGHT", "D": "LEFT"}
                 if c3 in mapping:
                     return mapping[c3]
-                if c3 != "":
-                    pending.append(c3)
                 return "ESC"
             if c2 != "":
                 pending.append(c2)
