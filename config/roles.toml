@@ -45,7 +45,7 @@ max_output_tokens = 8192
 provider = "anthropic"
 model = "claude-haiku-5-5"
 family = "anthropic"
-max_output_tokens = 4096
+max_output_tokens = 12000   # Haiku also spends hidden thinking tokens inside this cap; 4096 gave EMPTY text on the 23K-token Lights Out judges PR (2026-12-05)
 
 [roles.planner]
 provider = "anthropic"
