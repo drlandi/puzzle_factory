@@ -15,13 +15,13 @@ def shortest_path(game: Game[State, Move], max_states: int = 200_000) -> list[Mo
     """Performs a breadth-first search to find the shortest path to a winning state."""
     start_node = game.initial_state()
 
-    if game.is_won(start_node):
-        return []
-
-    # Map state to (parent_state, move_that_got_here)
-    parent_map: dict[State, tuple[State, Move]] = {}
+    # The start state counts as seen from the beginning.
+    parent_map: dict[State, tuple[State | None, Move | None]] = {start_node: (None, None)}
     queue: deque[State] = deque([start_node])
     states_visited = 1
+
+    if game.is_won(start_node):
+        return []
 
     while queue:
         current_state = queue.popleft()
@@ -42,7 +42,9 @@ def shortest_path(game: Game[State, Move], max_states: int = 200_000) -> list[Mo
                     curr = next_state
                     while curr != start_node:
                         prev, m = parent_map[curr]
+                        assert m is not None
                         path.append(m)
+                        assert prev is not None
                         curr = prev
                     return path[::-1]
 
