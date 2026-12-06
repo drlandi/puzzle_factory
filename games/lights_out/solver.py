@@ -85,18 +85,19 @@ def solve(level_text: str, max_states: int = 200_000) -> Solution | None:
                     vec |= (1 << pj)
             null_basis.append(vec)
 
-    best_sol = sol
-    best_count = sol.bit_count()
+    def cells_of_solution(mask: int) -> tuple[tuple[int, int], ...]:
+        return tuple(cells[i] for i in range(n) if (mask >> i) & 1)
+
+    best = cells_of_solution(sol)
 
     for r in range(1, len(null_basis) + 1):
         for combo in combinations(null_basis, r):
             candidate = sol
             for vec in combo:
                 candidate ^= vec
-            count = candidate.bit_count()
-            if count < best_count or (count == best_count and candidate < best_sol):
-                best_count = count
-                best_sol = candidate
+            chosen = cells_of_solution(candidate)
+            # fewest presses first; among equals the smallest row-major tuple (not the smallest integer)
+            if (len(chosen), chosen) < (len(best), best):
+                best = chosen
 
-    presses = [cells[i] for i in range(n) if (best_sol >> i) & 1]
-    return Solution(presses=tuple(presses))
+    return Solution(presses=best)
