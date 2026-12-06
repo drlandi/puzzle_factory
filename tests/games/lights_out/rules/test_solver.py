@@ -132,8 +132,6 @@ def test_the_first_found_shortest_solution_follows_cell_order() -> None:
 
 # ---- bigger boards: solved by algebra, checked by independent means -------------------------
 
-BIG = "fixed by the algebra solver (Lights Out bigger boards)"
-
 FIVE = {
     "five_easy": ("00000\n00000\n11001\n10111\n00001", 4),
     "five_mid": ("01000\n11101\n00101\n10110\n01001", 6),
@@ -175,7 +173,6 @@ def brute_force_best(text: str) -> tuple[tuple[int, int], ...] | None:
     return None if best is None else best[1]
 
 
-@pytest.mark.xfail(reason=BIG, strict=False)
 @pytest.mark.parametrize("name", sorted(FIVE))
 def test_five_by_five_minimums_match_an_independent_search(name: str) -> None:
     text, expected = FIVE[name]
@@ -208,7 +205,6 @@ def _xor_of(subset: int, effects: list[int]) -> int:
     return state
 
 
-@pytest.mark.xfail(reason=BIG, strict=False)
 @pytest.mark.parametrize("name", ["square4", "wide", "three", "corner", "one", "tie_a", "tie_b"])
 def test_ties_are_broken_by_the_smallest_row_major_tuple(name: str) -> None:
     solution = solve(LEVELS[name])
@@ -216,7 +212,6 @@ def test_ties_are_broken_by_the_smallest_row_major_tuple(name: str) -> None:
     assert solution.presses == brute_force_best(LEVELS[name])
 
 
-@pytest.mark.xfail(reason=BIG, strict=False)
 def test_a_four_by_four_with_many_equal_solutions_picks_the_smallest() -> None:
     # the 4x4 board has 16 "quiet" press sets, so almost every solvable level has several answers
     text = "1110\n0100\n0000\n0000"
@@ -224,7 +219,6 @@ def test_a_four_by_four_with_many_equal_solutions_picks_the_smallest() -> None:
     assert solution is not None and solution.presses == brute_force_best(text)
 
 
-@pytest.mark.xfail(reason=BIG, strict=False)
 def test_presses_come_in_row_major_order() -> None:
     for text, _ in FIVE.values():
         solution = solve(text)
@@ -235,7 +229,6 @@ NULL_A = ["01110", "10101", "11011", "10101", "01110"]  # pressing these 5x5 cel
 NULL_B = ["10101", "10101", "00000", "10101", "10101"]
 
 
-@pytest.mark.xfail(reason=BIG, strict=False)
 def test_a_five_by_five_that_cannot_be_solved_gives_none() -> None:
     # Both null patterns leave a 5x5 board unchanged when pressed (checked here with the game rules),
     # so a level that overlaps one of them an odd number of times can never be solved.
@@ -252,7 +245,6 @@ def test_a_five_by_five_that_cannot_be_solved_gives_none() -> None:
     assert solve(corner) is None
 
 
-@pytest.mark.xfail(reason=BIG, strict=False)
 def test_a_nine_by_nine_board_is_solved_at_once() -> None:
     game = LightsOutGame("\n".join(["0" * 9] * 9))
     state = game.initial_state()
@@ -264,7 +256,6 @@ def test_a_nine_by_nine_board_is_solved_at_once() -> None:
     assert replay(text, solution.presses)
 
 
-@pytest.mark.xfail(reason=BIG, strict=False)
 def test_max_states_is_accepted_and_ignored() -> None:
     solution = solve(LEVELS["square4"], max_states=3)
     assert solution is not None and len(solution.presses) == 2

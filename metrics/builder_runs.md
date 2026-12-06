@@ -98,3 +98,17 @@ Total builder spend for the game: about $0.019 (plus one repeated run, about $0.
 3. **Honest limits.** Lights Out is a simpler game than Sokoban (no walls, no boxes, small state space), and the judges were written by an assistant that had just finished Sokoban, with a reference implementation at hand. This shows the process transfers; it does not show that a harder game would go as smoothly.
 4. **The expensive part is still the judges**: spec, level pack, 115 tests and 26 mutation checks cost far more effort than the $0.019 of model calls.
 5. **Reviewer:** on the big judges PR the Reviewer returned no text (4096 output tokens eaten by hidden thinking); fixed by raising the cap to 12000 (PR #57).
+
+## Lights Out, bigger boards (2026-12-05, late evening)
+
+Request: "the boards are too small". Changes: the solver moves from a search to algebra over GF(2) (instant up to 9x9) and three 5x5 levels are added. As with the Sokoban bug batch, the judges came first (PR #68: spec, 3 levels whose minimums are confirmed by an independent combination search, tests marked `xfail` until the fix lands; checked with a throwaway reference and 9 wrong versions, 2 of which survived at first because the tie tests contained no ties, so tie levels were added).
+
+| Issue -> PR | Attempts | Builder cost | Outcome |
+|---|---|---|---|
+| #69 -> #70 | 3 of 3 | $0.012316 | Correct algebra, correct minimums on all 5x5 levels and the 9x9 test. Failed one rule on all three attempts: among equal-sized solutions pick the smallest row-major tuple (it compared bit masks as integers, a different order; 6 of 400 random 4x4 boards differ). The first two attempts also failed ruff. A human changed the comparison in a few lines. |
+
+### What it shows
+
+1. **Same pattern as `ESC [ Z`:** the cheap model gets the main idea right and misses one precisely stated detail that only a targeted test catches. Both times the judges did their job; the fix needed a human.
+2. **A judge gap closed by a mutation check**, not found by the builder: ties had to exist in the tests before a wrong tie rule could be caught.
+3. **Cost:** $0.012 of model calls for a change that took far more effort in spec, levels and tests. The request was one sentence; turning it into judges is the part that is not automated yet.
