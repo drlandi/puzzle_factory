@@ -1,0 +1,7 @@
+# name min_presses (minimums confirmed by brute force over every set of presses, in the judge tests)
+first_press 1
+small_grid 2
+three_by_three 3
+four_square 4
+far_corner 5
+big_puzzle 6
