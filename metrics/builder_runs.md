@@ -55,3 +55,25 @@ All three PRs were merged by the human after reading the code and the review. Mo
 - **Run 3:** one real efficiency finding (start state not marked visited: one repeated expansion, wrong state count by one, answers correct). Not fixed; recorded here as a small follow-up.
 - **Run 4:** one false claim (said `None` also means "limit hit"; it raises `SearchLimitError`). About 7 of 8 points were "I cannot see file X" or "no tests in the diff".
 - **Cause:** the reviewer only saw the diff. Fix (this PR): `factory/review_context.py` adds the file list, GAME_SPEC.md files, the full changed files and related tests, and the prompt now forbids guessing about unseen files. **Not re-benchmarked yet**; the effect is measured on the next PRs (count of findings that are context gaps).
+
+## Run 7: bug batch (2026-12-05), the first runs that edit existing files
+
+Four small known bugs (Esc swallows the next key, level names not validated, search counts the start state twice, Ctrl-C traceback). Judges first (PR #44, checked with a throwaway reference fix and 8 deliberately wrong versions); markers `xfail` kept CI green while the bugs existed, and the builder treats `xfailed` like `skipped`.
+
+| Issue | What | Attempts | Builder cost | Outcome |
+|---|---|---|---|---|
+| #45 | all four bugs, files to edit not shown as context | 3 of 3 | $0.017961 | 10 existing tests broken: the model rewrote whole files blind. **Our mistake in the issue.** |
+| #47 | all four bugs, existing files shown | 3 of 3 | $0.021153 | 2 of 4 right; wrong again: start state counted twice, `ESC [ Z` gave the Z back |
+| #49 (A) | level names + Ctrl-C | 1 of 3 | $0.003968 | **Passed**, smallest possible diff; Ctrl-C checked in a simulated terminal (exit 0, no traceback; old code exit 1) |
+| #50 (B) | key reader + search start state | 3 of 3 | $0.011279 | search right; key reader wrong in one case |
+| #53 (B, sharper issue with the design written out) | same | 3 of 3 | $0.011267 | search right, ESC-ESC case right, but `ESC [ Z` gave the Z back again |
+
+Total builder spend on the batch: about $0.066. A human finished #53's PR (#54) by deleting two lines.
+
+### What it shows
+
+1. **Context is part of the spec.** A builder only sees the files listed as context; to edit a file it must be listed, otherwise it rewrites it from nothing. Fixed in how issues are written (not in code).
+2. **Splitting helped.** Four fixes in one issue failed twice; the same two fixes as a small issue passed on attempt 1.
+3. **The cheap model has a stubborn blind spot.** On 6 attempts over 2 issues it never got `ESC [ Z` right even with the rule written in the issue; it passed the tests it was told about one at a time but regressed another. A stronger model (the unwired `escalation` role) is the designed answer; not used here.
+4. **Cost ratio:** about $0.07 of model spend against much more human and assistant effort (writing and validating judges, rewriting issues). That is the honest price of the process, to be compared with Lights Out.
+5. **Judges for bug fixes:** `xfail` + "builder rejects xfailed" works; markers removed after merge (PR following this one).
