@@ -1,0 +1,10 @@
+# name min_moves (minimums confirmed by a breadth-first search from the goal, in the judge tests)
+first_slide 2
+small_square 4
+row_five 5
+square_six 6
+row_ten 10
+grid_six 6
+grid_twelve 12
+grid_twenty 20
+grid_thirty_one 31
