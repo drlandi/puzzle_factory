@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -34,14 +35,16 @@ def load_levels(directory: Path | None = None) -> list[Level]:
             raise ValueError(f"Invalid index line: {line}")
 
         name, min_moves_str = parts
+        if not re.fullmatch(r"[a-z0-9_]+", name):
+            raise ValueError(f"Invalid level name: {name}")
+
         if name in seen_names:
             raise ValueError(f"Duplicate level name: {name}")
 
-        try:
-            min_moves = int(min_moves_str)
-        except ValueError:
+        if not re.fullmatch(r"[0-9]+", min_moves_str):
             raise ValueError(f"Invalid min_moves: {min_moves_str}")
 
+        min_moves = int(min_moves_str)
         if min_moves < 1:
             raise ValueError(f"min_moves must be >= 1: {min_moves}")
 
