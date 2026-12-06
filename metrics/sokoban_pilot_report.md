@@ -74,8 +74,25 @@ runs 5 and 6 contained 2 real findings out of 4. Small sample: 3 reviews after t
 
 ## Backlog from this pilot
 
-1. Fix Ctrl-C, Esc swallowing, level-name validation, start-state revisit (one small builder issue each, or one batch).
+1. ~~Fix Ctrl-C, Esc swallowing, level-name validation, start-state revisit~~ done, see the update below.
 2. Investigate the missing title line.
 3. Minimise pushes instead of moves.
-4. Independent human review of `GAME_SPEC.md` and the expected numbers in the tests.
-5. Second game (Lights Out) to test whether the factory generalises without changes to `factory/`.
+4. Independent review of `GAME_SPEC.md` and the expected numbers in the tests: done once by a model of another family (DeepSeek), a human review has still not happened.
+5. ~~Second game (Lights Out)~~ done, see the update below.
+
+## Update, same evening: independent review, bug batch, second game
+
+**Independent spec review (DeepSeek flash, issue #40).** It took three tries: the model spends hidden thinking tokens inside its output limit, and two runs came back empty ($0.064 wasted) before thinking was switched off for that provider. The third run cost $0.011 and found no code bug but four places where the tests asked for more than the spec said (character for a player on a goal, order of tied shortest paths, the base class of `SearchLimitError`, order of problems and the "already won" rule). All four were fixed in the spec; the code already behaved that way. It also pointed out, fairly, that levels 5 to 8 minimums were trusted from the solver.
+
+**Bug batch (run 7, five builder issues, about $0.066).** Four small bugs: Esc swallowing the next key, level names not validated, search counting the start state twice, a Ctrl-C traceback. The first two attempts failed: once because the issue did not show the builder the files it had to edit (it rewrote them blind and broke ten tests), once because four fixes at once were too much. Split into two small issues, the level-name and Ctrl-C part passed on attempt 1. The key-reader fix failed six attempts over two issues on one case (`ESC [ Z` must be swallowed whole) even with the rule written out; a human finished it by deleting two lines. Detail in `metrics/builder_runs.md`.
+
+**Second game, Lights Out (four builder issues, about $0.019).** Spec, six levels (minimums confirmed by brute force), 115 tests (checked with a throwaway reference and 26 wrong versions) were written first. Then rules, solver, levels and the playable session each went through the builder, one merge at a time. Every piece passed on attempt 1 or 2. **No change was needed to `engine/` or `factory/`, and no human code fix.** The full suite is 447 tests. The playable game was run in a simulated terminal (keys, frame, Ctrl-C).
+
+**What this changes about the honest limits.**
+- "One game" is now two, and the second needed no change to the factory. Still one builder model, and Lights Out is the easier game; the judges were written by an assistant that had just finished Sokoban, with a reference solution at hand. The honest claim is that the process transfers, not that a harder game would go as smoothly.
+- The cost that matters is not the model: about $0.12 of builder calls for both games, against hours of judge writing and checking. A cheaper process needs cheaper judges, not a cheaper model.
+- The cheap builder has a stubborn weak spot (the `ESC [ Z` case). A stronger fallback model is still designed and not wired.
+- Two advisory failures came from the same cause, hidden thinking tokens eating the output limit (DeepSeek twice, then the Haiku reviewer on a 23K-token PR). Both now report "no text" clearly and the limits are raised. One Reviewer false alarm (it said new files were missing because it saw the state before the merge) shows the review sees a snapshot of the base branch.
+- GitHub once refused the push of a builder branch for no visible reason; a re-run worked.
+
+Month total logged: about $0.26 of the $15 warn level.
