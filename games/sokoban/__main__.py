@@ -32,6 +32,8 @@ def main() -> None:
             sys.stdout.flush()
 
         run(session, lambda: read_key(get_char), writer)
+    except KeyboardInterrupt:
+        sys.exit(0)
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
