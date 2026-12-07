@@ -89,7 +89,11 @@ class SlidingGame(Game[SlidingState, str]):
         return "\n".join(rows)
 
     def deserialize(self, text: str) -> SlidingState:
-        lines = [line for line in text.splitlines() if line.strip()]
+        lines = text.split("\n")
+        while lines and lines[0] == "":
+            lines.pop(0)
+        while lines and lines[-1] == "":
+            lines.pop()
         if not lines:
             raise ValueError("Invalid format")
         
@@ -116,7 +120,7 @@ class SlidingGame(Game[SlidingState, str]):
                     if has_empty: raise ValueError("Multiple empty")
                     has_empty = True
                     all_tiles.append(0)
-                elif cell.isdigit() and (cell == "0" or not cell.startswith("0")):
+                elif cell.isascii() and cell.isdigit() and (cell == "0" or not cell.startswith("0")):
                     val = int(cell)
                     if val == 0 or val >= height * width or val in seen:
                         raise ValueError("Invalid tile")
