@@ -11,6 +11,7 @@ from factory.providers import (
     MockProvider,
     OpenAICompatProvider,
     build_providers,
+    with_retries,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -196,3 +197,53 @@ def test_anthropic_can_disable_thinking() -> None:
     default = FakeHttp(reply)
     AnthropicProvider("K", default).complete("m", None, "hi", 8)
     assert "thinking" not in default.body
+
+
+class Flaky:
+    """Fails with the given errors in order, then answers."""
+
+    def __init__(self, errors: list[str]) -> None:
+        self.errors = errors
+        self.calls = 0
+
+    def __call__(
+        self, url: str, headers: dict[str, str], body: dict[str, Any], timeout: float
+    ) -> dict[str, Any]:
+        self.calls += 1
+        if self.errors:
+            raise ProviderError(self.errors.pop(0))
+        return {"ok": True}
+
+
+def test_retry_waits_and_then_succeeds_after_a_503() -> None:
+    waits: list[float] = []
+    flaky = Flaky(["HTTP 503 from https://x: high demand", "HTTP 429 from https://x: slow down"])
+    post = with_retries(flaky, delays=(1.0, 2.0, 3.0), sleep=waits.append)
+    assert post("https://x", {}, {}, 5.0) == {"ok": True}
+    assert flaky.calls == 3 and waits == [1.0, 2.0]
+
+
+def test_retry_gives_up_after_the_last_delay_and_raises() -> None:
+    waits: list[float] = []
+    flaky = Flaky(["HTTP 503 from https://x: a"] * 10)
+    post = with_retries(flaky, delays=(1.0, 2.0), sleep=waits.append)
+    with pytest.raises(ProviderError, match="HTTP 503"):
+        post("https://x", {}, {}, 5.0)
+    assert flaky.calls == 3 and waits == [1.0, 2.0]
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "HTTP 400 from https://x: credit balance is too low",
+        "HTTP 401 from https://x: bad key",
+        "request to https://x failed: timed out",
+    ],
+)
+def test_real_mistakes_and_timeouts_are_not_retried(message: str) -> None:
+    waits: list[float] = []
+    flaky = Flaky([message, message])
+    post = with_retries(flaky, delays=(1.0, 2.0), sleep=waits.append)
+    with pytest.raises(ProviderError):
+        post("https://x", {}, {}, 5.0)
+    assert flaky.calls == 1 and waits == []

@@ -8,6 +8,8 @@ M0 benchmark, where any mismatch will show up as a ProviderError.
 
 import json
 import os
+import sys
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -57,6 +59,35 @@ def urllib_post(url: str, headers: dict[str, str], body: JsonDict, timeout: floa
     if not isinstance(payload, dict):
         raise ProviderError(f"unexpected non-object JSON from {url}")
     return payload
+
+
+RETRY_CODES = frozenset({429, 500, 502, 503, 504, 529})  # "try again later" answers
+RETRY_DELAYS = (10.0, 30.0, 60.0, 120.0)  # seconds to wait before each retry
+
+
+def with_retries(
+    post: HttpPost,
+    delays: tuple[float, ...] = RETRY_DELAYS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> HttpPost:
+    """Retry `post` after a temporary server answer (for example a 503 "high demand").
+
+    Only the codes in RETRY_CODES are retried. A 400, a timeout or any other error is raised at
+    once: a timed-out call may already have been billed. A refused call costs nothing.
+    """
+
+    def retrying(url: str, headers: dict[str, str], body: JsonDict, timeout: float) -> JsonDict:
+        for wait in delays:
+            try:
+                return post(url, headers, body, timeout)
+            except ProviderError as error:
+                if not any(str(error).startswith(f"HTTP {code} ") for code in RETRY_CODES):
+                    raise
+                print(f"{str(error)[:60]}... retrying in {wait:.0f} s", file=sys.stderr, flush=True)
+                sleep(wait)
+        return post(url, headers, body, timeout)
+
+    return retrying
 
 
 class MockProvider:
@@ -243,9 +274,10 @@ def _build_one(
 def build_providers(
     config: FactoryConfig,
     environ: Mapping[str, str] | None = None,
-    http_post: HttpPost = urllib_post,
+    http_post: HttpPost | None = None,
 ) -> dict[str, Provider]:
     """Build one adapter per provider that some role actually uses."""
     env = os.environ if environ is None else environ
+    http_post = with_retries(urllib_post) if http_post is None else http_post
     used = sorted({spec.provider for spec in config.roles.values()})
     return {name: _build_one(name, config.providers[name], env, http_post) for name in used}
