@@ -183,3 +183,16 @@ max_output_tokens = 10
     )
     built = build_providers(load_config(path), environ={"MY_KEY": "secret"})
     assert getattr(built["claude"], "_timeout") == 450.0  # noqa: B009
+
+
+def test_anthropic_can_disable_thinking() -> None:
+    reply = {
+        "content": [{"type": "text", "text": "ok"}],
+        "usage": {"input_tokens": 1, "output_tokens": 1},
+    }
+    off = FakeHttp(reply)
+    AnthropicProvider("K", off, disable_thinking=True).complete("m", None, "hi", 8)
+    assert off.body["thinking"] == {"type": "disabled"}
+    default = FakeHttp(reply)
+    AnthropicProvider("K", default).complete("m", None, "hi", 8)
+    assert "thinking" not in default.body

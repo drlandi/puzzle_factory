@@ -30,6 +30,14 @@ kind = "anthropic"
 api_key_env = "ANTHROPIC_API_KEY"
 timeout_seconds = 600   # the planner writes up to 24000 tokens in one answer; 2 minutes timed out on 2026-12-08 (the third call of the first real planner run)
 
+# Same key as above, its own settings for the planner: Sonnet's hidden thinking used the whole 24000-token
+# output cap and returned no text (planner run 2, 2026-12-08, $0.27 for nothing), so thinking is switched off.
+[providers.anthropic_planner]
+kind = "anthropic"
+api_key_env = "ANTHROPIC_API_KEY"
+timeout_seconds = 600
+disable_thinking = true
+
 [providers.deepseek]
 kind = "openai_compat"
 base_url = "https://api.deepseek.com"
@@ -50,7 +58,7 @@ family = "anthropic"
 max_output_tokens = 12000   # Haiku also spends hidden thinking tokens inside this cap; 4096 gave EMPTY text on the 23K-token Lights Out judges PR (2026-12-05)
 
 [roles.planner]
-provider = "anthropic"
+provider = "anthropic_planner"
 model = "claude-sonnet-5-5"
 family = "anthropic"
 max_output_tokens = 24000   # hidden thinking tokens are counted inside this cap (see reviewer); the plan files are large

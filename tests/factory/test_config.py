@@ -122,3 +122,10 @@ def test_provider_timeout_is_read_and_defaults_to_none(tmp_path: Path) -> None:
 def test_real_config_gives_anthropic_time_for_long_answers() -> None:
     config = load_config(ROOT / "config" / "roles.toml")
     assert (config.providers["anthropic"].timeout_seconds or 0) >= 300
+
+
+def test_real_planner_uses_its_own_anthropic_settings_without_thinking() -> None:
+    config = load_config(ROOT / "config" / "roles.toml")
+    planner = config.providers[config.roles["planner"].provider]
+    assert planner.kind == "anthropic" and planner.disable_thinking
+    assert not config.providers["anthropic"].disable_thinking  # the reviewer keeps its behaviour
