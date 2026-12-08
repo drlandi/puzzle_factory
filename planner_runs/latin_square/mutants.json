@@ -1,0 +1,82 @@
+[
+ {
+  "file": "rules.py",
+  "old": "    return 0 <= index < CELLS",
+  "new": "    return 0 <= index <= CELLS - 2"
+ },
+ {
+  "file": "rules.py",
+  "old": "    return 1 <= value <= 4",
+  "new": "    return 1 <= value <= 3"
+ },
+ {
+  "file": "rules.py",
+  "old": "    used = set(_row_values(state.cells, index)) | set(_col_values(state.cells, index))",
+  "new": "    used = set(_row_values(state.cells, index))"
+ },
+ {
+  "file": "rules.py",
+  "old": "    for value in range(1, 5):\n        if value not in used:",
+  "new": "    for value in range(1, 4):\n        if value not in used:"
+ },
+ {
+  "file": "rules.py",
+  "old": "    return 0 not in state.cells",
+  "new": "    return state.cells.count(0) < 2"
+ },
+ {
+  "file": "rules.py",
+  "old": "        if not isinstance(move, tuple):\n            return False\n        if len(move) != 2:\n            return False",
+  "new": "        if not isinstance(move, (tuple, list)):\n            return False\n        if len(move) != 2:\n            return False"
+ },
+ {
+  "file": "rules.py",
+  "old": "                elif ch in \"1234\":",
+  "new": "                elif ch in \"12345\":"
+ },
+ {
+  "file": "rules.py",
+  "old": "            col = [cells[r * SIZE + i] for r in range(SIZE)]\n            self._check_unique(row)\n            self._check_unique(col)",
+  "new": "            self._check_unique(row)"
+ },
+ {
+  "file": "levels.py",
+  "old": "    if min_moves < 1:",
+  "new": "    if min_moves < 0:"
+ },
+ {
+  "file": "levels.py",
+  "old": "        return level.name + \": unsolvable\"",
+  "new": "        return level.name + \": no solution\""
+ },
+ {
+  "file": "session.py",
+  "old": "        if row < 0 or row >= SIZE:\n            return",
+  "new": "        if row < 0 or row >= SIZE - 1:\n            return"
+ },
+ {
+  "file": "session.py",
+  "old": "        if col < 0 or col >= SIZE:\n            return",
+  "new": "        if col < 0 or col > SIZE:\n            return"
+ },
+ {
+  "file": "session.py",
+  "old": "        self.state = self._history.pop()\n        self.moves -= 1",
+  "new": "        self.state = self._history.pop()\n        self.moves -= 1\n        self.cursor = 0"
+ },
+ {
+  "file": "session.py",
+  "old": "        else:\n            self.done = True\n\n    def _board_rows",
+  "new": "        else:\n            self._load_level()\n\n    def _board_rows"
+ },
+ {
+  "file": "session.py",
+  "old": "        moves_line = \"Moves: \" + str(self.moves) + \"  Best: \" + str(level.min_moves)",
+  "new": "        moves_line = \"Moves: \" + str(self.moves) + \" Best: \" + str(level.min_moves)"
+ },
+ {
+  "file": "session.py",
+  "old": "                    text += \" \" + x + \" \"",
+  "new": "                    text += \" \" + x"
+ }
+]

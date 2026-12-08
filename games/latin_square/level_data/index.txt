@@ -1,0 +1,8 @@
+# name min_moves (number of empty cells)
+first 1
+pair 2
+row 4
+corner 5
+cross 6
+spread 8
+tough 9

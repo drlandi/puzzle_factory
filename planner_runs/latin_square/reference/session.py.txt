@@ -1,0 +1,120 @@
+from games.latin_square.levels import Level
+from games.latin_square.rules import LatinGame, LatinState
+
+SIZE = 4
+
+
+class Session:
+    def __init__(self, levels: list[Level]) -> None:
+        if not levels:
+            raise ValueError("no levels")
+        self._levels = levels
+        self.level_index = 0
+        self.done = False
+        self._load_level()
+
+    def _load_level(self) -> None:
+        self._game = LatinGame(self._levels[self.level_index].text)
+        self.state: LatinState = self._game.initial_state()
+        self.moves = 0
+        self.cursor = 0
+        self._history: list[LatinState] = []
+
+    def _solved(self) -> bool:
+        return self._game.is_won(self.state)
+
+    def handle_key(self, key: str) -> None:
+        if self.done:
+            return
+        if key in ("w", "UP"):
+            self._move_cursor(-1, 0)
+        elif key in ("s", "DOWN"):
+            self._move_cursor(1, 0)
+        elif key in ("a", "LEFT"):
+            self._move_cursor(0, -1)
+        elif key in ("d", "RIGHT"):
+            self._move_cursor(0, 1)
+        elif key in ("1", "2", "3", "4"):
+            self._place(int(key))
+        elif key == "u":
+            self._undo()
+        elif key == "r":
+            self._load_level()
+        elif key == "n":
+            self._next()
+        elif key == "q":
+            self.done = True
+
+    def _move_cursor(self, dr: int, dc: int) -> None:
+        row = self.cursor // SIZE + dr
+        col = self.cursor % SIZE + dc
+        if row < 0 or row >= SIZE:
+            return
+        if col < 0 or col >= SIZE:
+            return
+        self.cursor = row * SIZE + col
+
+    def _place(self, value: int) -> None:
+        if self._solved():
+            return
+        move = (self.cursor, value)
+        if move not in self._game.legal_moves(self.state):
+            return
+        self._history.append(self.state)
+        self.state = self._game.apply(self.state, move)
+        self.moves += 1
+
+    def _undo(self) -> None:
+        if not self._history:
+            return
+        self.state = self._history.pop()
+        self.moves -= 1
+
+    def _next(self) -> None:
+        if not self._solved():
+            return
+        if self.level_index < len(self._levels) - 1:
+            self.level_index += 1
+            self._load_level()
+        else:
+            self.done = True
+
+    def _board_rows(self) -> list[str]:
+        rows = []
+        for r in range(SIZE):
+            text = ""
+            for c in range(SIZE):
+                index = r * SIZE + c
+                value = self.state.cells[index]
+                x = str(value) if value != 0 else "."
+                if index == self.cursor:
+                    text += "[" + x + "]"
+                else:
+                    text += " " + x + " "
+            rows.append(text)
+        return rows
+
+    def _status(self) -> str:
+        last = self.level_index == len(self._levels) - 1
+        if self._solved():
+            if last:
+                return "Solved the last level! Press n to finish."
+            return "Solved! Press n for the next level."
+        if not self._game.legal_moves(self.state):
+            return "Stuck: no legal move. Press u to undo."
+        return ""
+
+    def frame(self) -> str:
+        level = self._levels[self.level_index]
+        title = (
+            "Latin square - level "
+            + str(self.level_index + 1)
+            + "/"
+            + str(len(self._levels))
+            + ": "
+            + level.name
+        )
+        moves_line = "Moves: " + str(self.moves) + "  Best: " + str(level.min_moves)
+        keys = "Keys: wasd/arrows move, 1-4 fill, u undo, r restart, q quit"
+        lines = [title] + self._board_rows() + [moves_line, self._status(), keys]
+        return "\n".join(lines)

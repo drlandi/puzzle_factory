@@ -1,0 +1,147 @@
+from dataclasses import dataclass
+
+from engine.base import Game, IllegalMoveError
+
+SIZE = 4
+CELLS = 16
+
+
+@dataclass(frozen=True)
+class LatinState:
+    cells: tuple[int, ...]
+    fixed: tuple[bool, ...]
+
+
+def _valid_index(index: object) -> bool:
+    if isinstance(index, bool):
+        return False
+    if not isinstance(index, int):
+        return False
+    return 0 <= index < CELLS
+
+
+def _valid_value(value: object) -> bool:
+    if isinstance(value, bool):
+        return False
+    if not isinstance(value, int):
+        return False
+    return 1 <= value <= 4
+
+
+def _row_values(cells: tuple[int, ...], index: int) -> list[int]:
+    row = index // SIZE
+    return [cells[row * SIZE + c] for c in range(SIZE)]
+
+
+def _col_values(cells: tuple[int, ...], index: int) -> list[int]:
+    col = index % SIZE
+    return [cells[r * SIZE + col] for r in range(SIZE)]
+
+
+def candidates(state: LatinState, index: int) -> list[int]:
+    if not _valid_index(index):
+        raise ValueError("index out of range")
+    if state.fixed[index]:
+        return []
+    if state.cells[index] != 0:
+        return []
+    used = set(_row_values(state.cells, index)) | set(_col_values(state.cells, index))
+    result = []
+    for value in range(1, 5):
+        if value not in used:
+            result.append(value)
+    return result
+
+
+def _parse_lines(text: str) -> list[str]:
+    lines = text.split("\n")
+    while lines and lines[0] == "":
+        lines.pop(0)
+    while lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
+class LatinGame(Game[LatinState, tuple[int, int]]):
+    def __init__(self, level_text: str) -> None:
+        self._initial = self.deserialize(level_text)
+        self._text = level_text
+
+    def initial_state(self) -> LatinState:
+        return self._initial
+
+    def _is_legal(self, state: LatinState, move: object) -> bool:
+        if not isinstance(move, tuple):
+            return False
+        if len(move) != 2:
+            return False
+        index, value = move
+        if not _valid_index(index):
+            return False
+        if not _valid_value(value):
+            return False
+        return value in candidates(state, index)
+
+    def legal_moves(self, state: LatinState) -> list[tuple[int, int]]:
+        moves: list[tuple[int, int]] = []
+        for index in range(CELLS):
+            for value in candidates(state, index):
+                moves.append((index, value))
+        return moves
+
+    def apply(self, state: LatinState, move: tuple[int, int]) -> LatinState:
+        if not self._is_legal(state, move):
+            raise IllegalMoveError("illegal move")
+        index, value = move
+        cells = list(state.cells)
+        cells[index] = value
+        return LatinState(tuple(cells), state.fixed)
+
+    def is_won(self, state: LatinState) -> bool:
+        return 0 not in state.cells
+
+    def serialize(self, state: LatinState) -> str:
+        rows = []
+        for r in range(SIZE):
+            chars = []
+            for c in range(SIZE):
+                v = state.cells[r * SIZE + c]
+                chars.append(str(v) if v != 0 else ".")
+            rows.append("".join(chars))
+        return "\n".join(rows)
+
+    def deserialize(self, text: str) -> LatinState:
+        lines = _parse_lines(text)
+        if len(lines) != SIZE:
+            raise ValueError("need exactly 4 rows")
+        cells: list[int] = []
+        for line in lines:
+            if len(line) != SIZE:
+                raise ValueError("each row needs 4 characters")
+            for ch in line:
+                if ch == ".":
+                    cells.append(0)
+                elif ch in "1234":
+                    cells.append(int(ch))
+                else:
+                    raise ValueError("invalid character")
+        cells_t = tuple(cells)
+        self._check_conflicts(cells_t)
+        fixed = tuple(v != 0 for v in cells_t)
+        return LatinState(cells_t, fixed)
+
+    def _check_conflicts(self, cells: tuple[int, ...]) -> None:
+        for i in range(SIZE):
+            row = [cells[i * SIZE + c] for c in range(SIZE)]
+            col = [cells[r * SIZE + i] for r in range(SIZE)]
+            self._check_unique(row)
+            self._check_unique(col)
+
+    def _check_unique(self, values: list[int]) -> None:
+        seen = set()
+        for v in values:
+            if v == 0:
+                continue
+            if v in seen:
+                raise ValueError("conflicting clues")
+            seen.add(v)
