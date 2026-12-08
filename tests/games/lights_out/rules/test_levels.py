@@ -19,8 +19,6 @@ NAMES = [
     "five_easy", "five_mid", "five_hard",
 ]  # fmt: skip
 MINIMUMS = [1, 2, 3, 4, 5, 6, 4, 6, 8]
-BIG = "fixed by the algebra solver (Lights Out bigger boards)"
-
 
 def write_pack(directory: Path, index: str, **files: str) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
@@ -62,7 +60,6 @@ def test_shipped_pack_names_and_minimums() -> None:
     assert [lv.min_presses for lv in levels] == MINIMUMS
 
 
-@pytest.mark.xfail(reason=BIG, strict=False)
 def test_shipped_pack_passes_the_solver_check() -> None:
     assert check_levels(load_levels()) == []
 
