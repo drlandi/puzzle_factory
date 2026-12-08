@@ -226,10 +226,10 @@ def test_repair_is_limited_and_failure_is_reported(
 ) -> None:
     monkeypatch.setattr(planner, "validate", failing)
     router, provider = make_router(
-        tmp_path / "costs.csv", [*happy_replies(), block("tests/oracle.py", "# o")]
+        tmp_path / "costs.csv", [*happy_replies(), *[block("tests/oracle.py", "# o")] * 3]
     )
     run = run_plan(router, "A game.", ROOT, ref="plan-1")
-    assert not run.ok and run.repair_rounds == 1 and len(provider.prompts) == 6
+    assert not run.ok and run.repair_rounds == 3 and len(provider.prompts) == 8
     assert "VALIDATION FAILED" in summary(run, "mock-strong")
 
 
@@ -306,7 +306,7 @@ def test_cli_plan_exit_codes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     shutil.rmtree(repo / "games" / NAME)
     shutil.rmtree(repo / "tests" / "games" / NAME)
     router, _ = make_router(
-        tmp_path / "costs3.csv", [*happy_replies(), block("tests/oracle.py", "x")]
+        tmp_path / "costs3.csv", [*happy_replies(), *[block("tests/oracle.py", "x")] * 3]
     )
     assert cli(tmp_path, router, repo) == EXIT_CHECKS_FAILED
 

@@ -35,6 +35,7 @@ TEST_FILES = ("oracle.py", "test_rules.py", "test_solver.py", "test_levels.py", 
 MIN_MUTANTS = 12
 MAX_SUITE_SECONDS = 120.0
 TAIL = 1500
+TAIL_TESTS = 6000  # the all-tests-pass detail goes to the repair call, which needs every failure
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,7 @@ def run(args: list[str], cwd: Path, timeout: float) -> tuple[int, str, float]:
 
 
 def pytest_args(game: str) -> list[str]:
-    return [sys.executable, "-m", "pytest", "-q", "-x", "--no-header", "-p", "no:cacheprovider",
+    return [sys.executable, "-m", "pytest", "-q", "--tb=short", "--no-header", "-p", "no:cacheprovider",
             f"tests/games/{game}"]  # fmt: skip
 
 
@@ -231,7 +232,7 @@ def validate(
         result.suite_seconds = seconds
         ok = code == 0 and "passed" in out and "skipped" not in out and "xfailed" not in out
         result.checks.append(
-            Check("all tests pass on the reference", ok, "" if ok else out[-TAIL:])
+            Check("all tests pass on the reference", ok, "" if ok else out[-TAIL_TESTS:])
         )
         result.checks.append(Check(f"suite runs in under {MAX_SUITE_SECONDS:.0f} s", seconds < MAX_SUITE_SECONDS,
                                    f"{seconds:.1f} s"))  # fmt: skip
