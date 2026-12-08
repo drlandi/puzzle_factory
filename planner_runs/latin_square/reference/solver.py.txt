@@ -1,0 +1,43 @@
+from dataclasses import dataclass
+
+from engine.search import SearchLimitError
+from games.latin_square.rules import CELLS, SIZE, _fits, _givens_consistent, values_from_text
+
+
+@dataclass(frozen=True)
+class Solution:
+    moves: tuple[tuple[int, int], ...]
+
+
+def solve(level_text: str, max_states: int = 200_000) -> Solution | None:
+    values = list(values_from_text(level_text))
+    if not _givens_consistent(values):
+        return None
+    empties = [i for i in range(CELLS) if values[i] == 0]
+    counter = [0]
+    if not _fill(values, empties, 0, counter, max_states):
+        return None
+    moves = tuple((i, values[i]) for i in empties)
+    return Solution(moves)
+
+
+def _fill(
+    values: list[int],
+    empties: list[int],
+    pos: int,
+    counter: list[int],
+    max_states: int,
+) -> bool:
+    if pos == len(empties):
+        return True
+    index = empties[pos]
+    for value in range(1, SIZE + 1):
+        if _fits(values, index, value):
+            counter[0] += 1
+            if counter[0] > max_states:
+                raise SearchLimitError("Exceeded search limit")
+            values[index] = value
+            if _fill(values, empties, pos + 1, counter, max_states):
+                return True
+            values[index] = 0
+    return False

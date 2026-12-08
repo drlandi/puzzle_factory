@@ -1,0 +1,12 @@
+- Start of the board: some cells are pre-filled "givens" (fixed), the rest empty. An empty 4x4 grid would have 576 solutions and no proven minimum with a unique answer; givens make the puzzle a real logic puzzle.
+- Every level has exactly one solution: checked by `count_solutions` in `check_levels` (problem word `not unique`). This makes the "minimum number of moves" well defined and the puzzle fair.
+- One move = writing one number 1-4 in one non-given cell, as `(index, value)`. Overwriting an already-filled non-given cell is allowed (so a mistake can be fixed without a separate erase move); there is no erase move, which keeps the move set simple.
+- Mistakes are allowed (not refused): refusing would turn the game into pure forward deduction and make undo/conflict display pointless; conflicts are shown in the frame instead.
+- Minimum number of moves = number of empty cells: any winning play must write every empty cell at least once, and the solution is reached with exactly one write each. This is why the solver can use plain backtracking instead of breadth-first search (BFS over 4^k grids would be wasteful), and why the level index records the empty-cell count.
+- `serialize` loses the given/non-given distinction (text format has only digits and dots), so round-trip is only guaranteed for levels; this is stated explicitly rather than hiding it.
+- Solver tie rule: lexicographically smallest completion, moves in index order; irrelevant for valid (unique) levels but fully defined.
+- `max_states` counts value placements in backtracking and raises `SearchLimitError`, matching the factory's convention; 4x4 will never reach it in practice.
+- Session uses a cursor plus number keys (the natural way to fill a grid) instead of one key per (cell, value) pair. Cursor movement is not a counted move and is not undoable; undo restores only the grid, not the cursor.
+- Frame cell format is fixed at 3 characters per cell with `[x]` for the cursor and `!` for conflicts, so tests can check it exactly. Rows are not separated by blank lines.
+- Level pack: 7 levels with 1, 2, 4, 7, 9, 11, 12 empty cells, all unique, to give a smooth ramp from trivial to a real puzzle.
+- Refusal not needed: 4x4 with backtracking is tiny, has a clear win condition, one player, discrete moves.

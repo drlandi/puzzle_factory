@@ -1,0 +1,1 @@
+A game where you fill a 4x4 grid so every row and column has the numbers 1 to 4 once.

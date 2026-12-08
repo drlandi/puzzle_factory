@@ -1,0 +1,6 @@
+# name min_moves (= number of empty cells)
+tiny 1
+two 2
+four 4
+seven 7
+nine 9
