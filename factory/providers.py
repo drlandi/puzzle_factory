@@ -72,7 +72,9 @@ class MockProvider:
     ) -> ProviderResponse:
         self.calls.append((model, prompt))
         input_tokens = estimate_tokens((system or "") + prompt)
-        wanted = self.output_tokens if self.output_tokens is not None else estimate_tokens(self.reply)
+        wanted = (
+            self.output_tokens if self.output_tokens is not None else estimate_tokens(self.reply)
+        )
         return ProviderResponse(self.reply, input_tokens, min(wanted, max_output_tokens))
 
 
@@ -109,7 +111,9 @@ class AnthropicProvider:
         data = self._post(f"{self._base_url}/v1/messages", headers, body, self._timeout)
         try:
             text = "".join(
-                str(block.get("text", "")) for block in data["content"] if block.get("type") == "text"
+                str(block.get("text", ""))
+                for block in data["content"]
+                if block.get("type") == "text"
             )
             usage = data["usage"]
             return ProviderResponse(text, int(usage["input_tokens"]), int(usage["output_tokens"]))
@@ -208,15 +212,21 @@ def _build_one(
         raise ProviderError(
             f"environment variable {spec.api_key_env} is not set (needed by provider '{name}')"
         )
+    timeout = spec.timeout_seconds or DEFAULT_TIMEOUT_SECONDS
     if spec.kind == "anthropic":
-        return AnthropicProvider(key, http_post, base_url=spec.base_url or "https://api.anthropic.com")
+        return AnthropicProvider(
+            key, http_post, base_url=spec.base_url or "https://api.anthropic.com", timeout=timeout
+        )
     if spec.kind == "gemini":
         return GeminiProvider(
-            key, http_post, base_url=spec.base_url or "https://generativelanguage.googleapis.com"
+            key,
+            http_post,
+            base_url=spec.base_url or "https://generativelanguage.googleapis.com",
+            timeout=timeout,
         )
     if spec.kind == "openai_compat" and spec.base_url:
         return OpenAICompatProvider(
-            key, spec.base_url, http_post, disable_thinking=spec.disable_thinking
+            key, spec.base_url, http_post, disable_thinking=spec.disable_thinking, timeout=timeout
         )
     raise ConfigError(f"cannot build provider '{name}' of kind '{spec.kind}'")
 

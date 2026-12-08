@@ -28,6 +28,7 @@ api_key_env = "GEMINI_API_KEY"
 [providers.anthropic]
 kind = "anthropic"
 api_key_env = "ANTHROPIC_API_KEY"
+timeout_seconds = 600   # the planner writes up to 24000 tokens in one answer; 2 minutes timed out on 2026-12-08 (the third call of the first real planner run)
 
 [providers.deepseek]
 kind = "openai_compat"

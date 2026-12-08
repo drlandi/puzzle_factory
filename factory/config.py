@@ -19,6 +19,7 @@ class ProviderSpec:
     api_key_env: str | None
     base_url: str | None
     disable_thinking: bool = False
+    timeout_seconds: float | None = None  # None: the provider default (120 s)
 
 
 @dataclass(frozen=True)
@@ -106,8 +107,17 @@ def _parse_provider(name: str, table: dict[str, Any]) -> ProviderSpec:
     disable_thinking = table.get("disable_thinking", False)
     if not isinstance(disable_thinking, bool):
         raise ConfigError(f"{where}.disable_thinking must be true or false")
+    timeout = table.get("timeout_seconds")
+    if timeout is not None and (
+        isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0
+    ):
+        raise ConfigError(f"{where}.timeout_seconds must be a positive number")
     return ProviderSpec(
-        kind=kind, api_key_env=api_key_env, base_url=base_url, disable_thinking=disable_thinking
+        kind=kind,
+        api_key_env=api_key_env,
+        base_url=base_url,
+        disable_thinking=disable_thinking,
+        timeout_seconds=float(timeout) if timeout is not None else None,
     )
 
 
