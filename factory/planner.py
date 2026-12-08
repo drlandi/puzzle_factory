@@ -41,7 +41,7 @@ from .validate_plan import (
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_GAME = "sliding_puzzle"  # the validated game used as the format example in the prompts
 MAX_SENTENCE_CHARS = 600
-MAX_REPAIR_ROUNDS = 1
+MAX_REPAIR_ROUNDS = 3
 BLOCK_RE = re.compile(
     r"^=== FILE: (\S+) ===\n(.*?)\n=== END FILE ===[ \t]*$", re.DOTALL | re.MULTILINE
 )
