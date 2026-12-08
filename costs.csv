@@ -239,3 +239,4 @@ timestamp,issue_or_pr,role,model,input_tokens,output_tokens,cost_usd
 2026-12-08T16:03:02+00:00,pr-99,reviewer,claude-haiku-5-5,13923,1537,0.002161
 2026-12-08T16:07:44+00:00,issue-94,builder,deepseek-flash,7404,184,0.002442
 2026-12-08T16:09:13+00:00,pr-100,reviewer,claude-haiku-5-5,12406,1388,0.001935
+2026-12-08T16:12:29+00:00,issue-95,builder,deepseek-flash,5750,788,0.002671
