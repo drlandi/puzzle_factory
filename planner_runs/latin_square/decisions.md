@@ -1,0 +1,13 @@
+- Grid size fixed at 4x4 with numbers 1 to 4: the sentence says so; no other sizes, so the parser and the frame are simple.
+- Start of the board: some cells are given clues (fixed), the rest empty. The sentence does not say; a completely empty grid would have 576 solutions and a huge search, while clues make small, controlled levels with a proven minimum.
+- One move = writing one number into one empty, non-fixed cell. Chosen so that every solution has the same length (the number of empty cells), which gives a trivially proven minimum and a simple solver.
+- Mistakes are refused (a number repeating in its row or column is an illegal move) instead of being allowed and flagged. This keeps states conflict-free, keeps the search space small, and fits the factory's "illegal move raises" convention. Consequence: dead ends are possible and are reported with a "Stuck" status; undo gets the player out.
+- Filled cells cannot be overwritten or erased by a move; the player uses undo. This keeps the move set small and the win length fixed.
+- State stores a `fixed` mask so the parser/serializer round-trip and the UI do not need the original level; serialization drops the mask (all filled cells become fixed on parse), documented explicitly.
+- Level format uses 4 characters per row with no separators (compact, digits are single characters); the parser rejects clues that already conflict, so a state is conflict-free from the start.
+- Solvability is not checked by the parser, and uniqueness of the solution is not required: simplest for the solver; every level of the pack is only required to be solvable.
+- `min_moves` is the number of empty cells (every solution has that length); the pack runs from 1 to 9 empty cells so breadth first search stays far below the state limit.
+- Solver uses the existing `shortest_path`, since all solutions have equal length and any one is accepted.
+- Terminal controls use a cursor plus number keys (no mouse, no text prompts), with undo, restart, next, quit like the other games; cursor movement is not counted as a move.
+- The frame's cursor is shown as `[x]` around the cell, which keeps every row a fixed 12 characters and is easy to test; clue cells are not visually distinguished, to keep the frame simple.
+- The pack size of 7 levels is within the required 6 to 9; names are given as examples and may be adjusted as long as the stated empty-cell counts and the index format hold.

@@ -1,0 +1,17 @@
+from dataclasses import dataclass
+
+from engine.search import shortest_path
+from games.latin_square.rules import LatinGame
+
+
+@dataclass(frozen=True)
+class Solution:
+    moves: tuple[tuple[int, int], ...]
+
+
+def solve(level_text: str, max_states: int = 200_000) -> Solution | None:
+    game = LatinGame(level_text)
+    path = shortest_path(game, max_states=max_states)
+    if path is None:
+        return None
+    return Solution(tuple(path))
