@@ -192,7 +192,7 @@ def test_anthropic_can_disable_thinking() -> None:
     }
     off = FakeHttp(reply)
     AnthropicProvider("K", off, disable_thinking=True).complete("m", None, "hi", 8)
-    assert off.body["thinking"] == {"type": "disabled"}
+    assert off.body["thinking"] == {"type": "between_tools"}
     default = FakeHttp(reply)
     AnthropicProvider("K", default).complete("m", None, "hi", 8)
     assert "thinking" not in default.body

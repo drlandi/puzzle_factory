@@ -106,7 +106,8 @@ class AnthropicProvider:
         if system:
             body["system"] = system
         if self._disable_thinking:
-            body["thinking"] = {"type": "disabled"}
+            # Claude Sonnet 5.5 rejects type 'disabled' (HTTP 400); 'between_tools' = no up-front thinking.
+            body["thinking"] = {"type": "between_tools"}
         headers = {
             "x-api-key": self._api_key,
             "anthropic-version": "2023-06-01",
