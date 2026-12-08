@@ -158,3 +158,28 @@ max_output_tokens = 10
     with pytest.raises(ProviderError, match="MY_KEY"):
         build_providers(config, environ={})
     assert "claude" in build_providers(config, environ={"MY_KEY": "secret"})
+
+
+def test_build_providers_passes_the_configured_timeout(tmp_path: Path) -> None:
+    path = tmp_path / "roles.toml"
+    path.write_text(
+        """
+[budget]
+warn_usd = "1"
+stop_usd = "2"
+max_tokens_per_run = 10
+
+[providers.claude]
+kind = "anthropic"
+api_key_env = "MY_KEY"
+timeout_seconds = 450
+
+[roles.builder]
+provider = "claude"
+model = "m"
+family = "a"
+max_output_tokens = 10
+"""
+    )
+    built = build_providers(load_config(path), environ={"MY_KEY": "secret"})
+    assert getattr(built["claude"], "_timeout") == 450.0  # noqa: B009

@@ -100,3 +100,25 @@ def test_missing_file(tmp_path: Path) -> None:
 def test_invalid_toml(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="invalid TOML"):
         load_config(write(tmp_path, "this is = = not toml"))
+
+
+@pytest.mark.parametrize("value", ["0", "-5", '"slow"', "true"])
+def test_provider_timeout_must_be_a_positive_number(tmp_path: Path, value: str) -> None:
+    extra = f'[providers.slow]\nkind = "anthropic"\napi_key_env = "K"\ntimeout_seconds = {value}\n'
+    with pytest.raises(ConfigError, match="timeout_seconds"):
+        load_config(write(tmp_path, make_config(extra_providers=extra)))
+
+
+def test_provider_timeout_is_read_and_defaults_to_none(tmp_path: Path) -> None:
+    extra = (
+        '[providers.slow]\nkind = "anthropic"\napi_key_env = "K"\ntimeout_seconds = 600\n'
+        '[providers.fast]\nkind = "anthropic"\napi_key_env = "K"\n'
+    )
+    config = load_config(write(tmp_path, make_config(extra_providers=extra)))
+    assert config.providers["slow"].timeout_seconds == 600.0
+    assert config.providers["fast"].timeout_seconds is None
+
+
+def test_real_config_gives_anthropic_time_for_long_answers() -> None:
+    config = load_config(ROOT / "config" / "roles.toml")
+    assert (config.providers["anthropic"].timeout_seconds or 0) >= 300
