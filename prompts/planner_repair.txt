@@ -1,0 +1,16 @@
+The automatic validation of your plan FAILED. Fix the plan. Below are the failures, then every current file of the plan.
+
+How to fix:
+- A reference test failure: decide from the SPEC (the single source of truth) whether the reference or the test is wrong, and fix that one. Never weaken a test only to make it pass.
+- A mutant that survived: either add or strengthen a test so that it fails on that mutant, or, if no input can expose the difference (an equivalent mutant), remove it from mutants.json.
+- A rejected mutant: its `old` text is not found exactly once; fix it or remove it.
+- A level pack problem: correct the level or its minimum. The oracle in the tests is the independent truth.
+- Keep all file names and the output format.
+
+Return ONLY the files that change, each complete (not a patch), in the same block format: `=== FILE: <path> ===` ... `=== END FILE ===`, with the same paths as below (`reference/...`, `tests/...`, `levels/...`, `mutants.json`, `games/<game_name>/GAME_SPEC.md`). No fenced code blocks around the file blocks.
+
+FAILURES:
+{failures}
+
+CURRENT FILES:
+{files}

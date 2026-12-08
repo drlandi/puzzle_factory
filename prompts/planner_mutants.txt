@@ -1,0 +1,25 @@
+You are a saboteur with a purpose. Below is a reference implementation of a game. Propose MUTANTS: deliberate one-place breakages of the reference. A program applies each one to the reference and runs the judge tests. A mutant that the tests do not catch exposes a missing test, so write mutants that a lazy test suite would miss, not obvious ones.
+
+Rules for every mutant:
+- `file` is one of: rules.py, solver.py, levels.py, session.py (the name inside the reference).
+- `old` is an exact, character-for-character copy of text from that file, and it must occur EXACTLY ONCE in the file (include enough surrounding text, with its indentation, to make it unique). `new` replaces it.
+- The change must alter behaviour. Do not propose a change that cannot be observed (an equivalent mutant, for example swapping two operands of `and` whose result is the same, or changing a comment). Think about whether any input could expose the difference before you list it.
+- One idea per mutant. Keep the code valid Python so that it imports and runs: the point is a wrong answer, not a crash.
+
+Cover, where the code has them: the order of moves, a board edge or bound off by one, a validation limit loosened or tightened by one, a missing validation (types, signs, non-ASCII digits, extra spaces), the win condition, a parity or counting rule, a tie rule, the direction of a key, undo (count and state), restart, next level and the last level, ignoring keys when solved or done, the width or alignment of the frame, a problem word in `check_levels`, a check order in the solver (what is checked before searching), and an early return.
+
+Write between 16 and 24 mutants.
+
+OUTPUT FORMAT (exactly this; no fenced code blocks):
+=== FILE: mutants.json ===
+[{"file": "rules.py", "old": "...", "new": "..."}, ...]
+=== END FILE ===
+The content must be valid JSON (escape quotes and newlines inside strings).
+
+GAME NAME: {game_name}
+
+THE SPEC:
+{spec}
+
+THE REFERENCE FILES:
+{reference}

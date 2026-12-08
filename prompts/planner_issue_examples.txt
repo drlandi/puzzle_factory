@@ -1,0 +1,119 @@
+=== ISSUE ===
+Sliding puzzle: rules (SlidingGame, SlidingState, is_solvable)
+
+Implement the "Level format", "State", "Moves", "Win condition", "Solvability", "Serialization" and "Class" sections of `games/sliding_puzzle/GAME_SPEC.md`:
+
+- `games/sliding_puzzle/__init__.py` (empty),
+- `games/sliding_puzzle/rules.py`: the frozen dataclass `SlidingState`, the function `is_solvable(state)` and `SlidingGame(level_text)`, a subclass of `engine.base.Game`.
+
+Pure standard library. Type hints (mypy strict), ruff clean. Rules and state do no I/O. Read the spec carefully. Details that are easy to miss:
+
+- A move is the direction the EMPTY CELL moves (`U`, `D`, `L`, `R`), not the direction a tile moves. `legal_moves` lists only moves that stay on the board, always in the order `U`, `D`, `L`, `R`.
+- `apply` raises `IllegalMoveError` for any other value: off-board moves, lowercase letters, longer strings, and values that are not strings (`None`, ints, tuples, lists, bytes).
+- Level text: 2 to 4 rows and columns, cells separated by exactly one space, tiles are plain ASCII decimal digits with no sign and no leading zero, `.` is the empty cell. Each of `1..n-1` exactly once plus one `.`. Leading and trailing empty lines are ignored; an empty line between rows is invalid; extra spaces, tabs and other characters are invalid (`ValueError`). The parser does not check solvability.
+- `tiles` uses `0` for the empty cell, row-major. The goal is `(1, 2, ..., n-1, 0)`.
+- `is_solvable`: odd width: solvable when the inversions are even. Even width: solvable when `inversions + (row of the empty cell counted from the bottom, bottom row = 1)` is odd. Inversions ignore the empty cell.
+
+## Files to write
+- games/sliding_puzzle/__init__.py
+- games/sliding_puzzle/rules.py
+
+## Context files
+- games/sliding_puzzle/GAME_SPEC.md
+- engine/base.py
+
+## Tests that must pass
+- tests/games/sliding_puzzle/rules/test_rules.py
+
+=== END ISSUE ===
+
+=== ISSUE ===
+Sliding puzzle: solver (solve, Solution)
+
+Implement the "Solver (v1)" section of `games/sliding_puzzle/GAME_SPEC.md` in `games/sliding_puzzle/solver.py`: the frozen dataclass `Solution(moves: str)` and `solve(level_text, max_states=200_000)`.
+
+`games/lights_out/solver.py` is the same kind of module for another game and is shown only as a style reference. Do not import anything from `games.lights_out` or `games.sokoban`.
+
+Use `engine.search.shortest_path` on `SlidingGame` and `games.sliding_puzzle.rules.is_solvable`. Pure standard library. Type hints (mypy strict), ruff clean. Details that are easy to miss:
+
+- Check `is_solvable` FIRST: an unsolvable level returns `None` immediately, without any search (a test passes `max_states=1` and expects `None`, not `SearchLimitError`).
+- An already solved level returns `Solution("")`.
+- `SearchLimitError` and `ValueError` (invalid level) are not caught: they pass through.
+- `Solution.moves` is the string of the letters `U D L R` made by joining the path from `shortest_path`.
+
+## Files to write
+- games/sliding_puzzle/solver.py
+
+## Context files
+- games/sliding_puzzle/GAME_SPEC.md
+- games/sliding_puzzle/rules.py
+- engine/search.py
+- engine/base.py
+
+## Tests that must pass
+- tests/games/sliding_puzzle/rules/test_solver.py
+
+=== END ISSUE ===
+
+=== ISSUE ===
+Sliding puzzle: levels (Level, load_levels, check_levels)
+
+Implement the "Levels (v1)" section of `games/sliding_puzzle/GAME_SPEC.md` in `games/sliding_puzzle/levels.py`: the frozen dataclass `Level(name, text, min_moves)`, `load_levels` and `check_levels`. The level files already exist in `games/sliding_puzzle/level_data/`.
+
+`games/lights_out/levels.py` does the same job for another game and is shown only as a style reference. Do not import anything from `games.lights_out` or `games.sokoban`. Names differ (`min_moves`, not `min_presses`) and so do the problem texts: use exactly the words the spec lists (`invalid`, `unsolvable`, `search limit`, `min_moves`, `already solved`).
+
+Use `games.sliding_puzzle.solver.solve` and `engine.search.SearchLimitError`. Pure standard library. Type hints (mypy strict), ruff clean. Details that are easy to miss:
+
+- Index line: exactly two words, `<name> <min_moves>`. `name` only `a-z`, digits and `_` (so no capitals, no `-`, no `.`, no non-ASCII). `min_moves` only plain ASCII digits (`0-9`, no sign, no `.`, no non-ASCII digits) and at least 1.
+- Duplicate names, a missing `.txt` file, and a `.txt` file in the folder that is not in the index (other than `index.txt`) are all `ValueError`.
+- Level text has its trailing newlines removed. Blank lines and lines starting with `#` in the index are ignored.
+- `check_levels`: one problem string per bad level, in level order, each containing the level name. An already solved level gets only the `already solved` problem.
+
+## Files to write
+- games/sliding_puzzle/levels.py
+
+## Context files
+- games/sliding_puzzle/GAME_SPEC.md
+- games/sliding_puzzle/solver.py
+- games/sliding_puzzle/level_data/index.txt
+- games/lights_out/levels.py
+
+## Tests that must pass
+- tests/games/sliding_puzzle/rules/test_levels.py
+
+=== END ISSUE ===
+
+=== ISSUE ===
+Sliding puzzle: playable game (Session and python -m games.sliding_puzzle)
+
+Implement the "Playing in the terminal (v1)" section of `games/sliding_puzzle/GAME_SPEC.md`:
+
+- `games/sliding_puzzle/session.py` (class `Session`): pure, no I/O. The frame text and key table in the spec are exact; the tests compare whole frames.
+- `games/sliding_puzzle/__main__.py`: the thin real-keyboard entry point, no game logic, not covered by tests. `games/lights_out/__main__.py` is the same thing for another game and is shown as a model: copy its structure (it already uses `make_key_reader`, `run` and a quiet Ctrl-C), but import from `games.sliding_puzzle`, never from `games.lights_out` or `games.sokoban`.
+
+Details that are easy to miss:
+
+- The key says which way a TILE slides, so it is the opposite of the empty cell move: `w`/`UP` slides the tile below the empty cell up (the empty cell moves `D`), `s`/`DOWN` moves the empty cell `U`, `a`/`LEFT` moves it `R`, `d`/`RIGHT` moves it `L`.
+- A slide that is not possible is ignored and not counted. Slides are ignored when the level is solved. `u` undo still works after the level is solved.
+- Undo restores the state and subtracts 1 from `moves`; nothing to undo does nothing. Restart and a new level reset `moves` and the undo history.
+- `n` only works when solved; on the last level it sets `done`. After `done`, every key is ignored.
+- Frame: exactly 5 lines for a 2-row board (title, board rows, `Moves: m  Best: b`, the status line which is an EMPTY line when there is nothing to say, then the keys line). Each board cell is right-aligned in 3 characters, `.` for the empty cell, no separator between cells.
+
+Pure standard library. Type hints (mypy strict), ruff clean.
+
+## Files to write
+- games/sliding_puzzle/session.py
+- games/sliding_puzzle/__main__.py
+
+## Context files
+- games/sliding_puzzle/GAME_SPEC.md
+- games/sliding_puzzle/rules.py
+- games/sliding_puzzle/levels.py
+- engine/terminal.py
+- games/lights_out/__main__.py
+
+## Tests that must pass
+- tests/games/sliding_puzzle/rules/test_session.py
+
+=== END ISSUE ===
+
