@@ -222,3 +222,4 @@ timestamp,issue_or_pr,role,model,input_tokens,output_tokens,cost_usd
 2026-12-08T13:51:12+00:00,plan-48074158792,planner,claude-sonnet-5-5,9744,1916,0.038648
 2026-12-08T13:51:33+00:00,plan-48074158792,planner,claude-sonnet-5-5,7820,4043,0.056070
 2026-12-08T13:51:54+00:00,plan-48074158792,planner,claude-sonnet-5-5,28384,2262,0.079388
+2026-12-08T13:57:45+00:00,pr-91,reviewer,claude-haiku-5-5,13209,2154,0.002398
