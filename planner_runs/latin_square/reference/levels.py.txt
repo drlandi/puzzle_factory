@@ -1,0 +1,84 @@
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from engine.search import SearchLimitError
+from games.latin_square.rules import count_solutions, parse_level
+from games.latin_square.solver import solve
+
+
+@dataclass(frozen=True)
+class Level:
+    name: str
+    text: str
+    min_moves: int
+
+
+def load_levels(directory: Path | None = None) -> list[Level]:
+    if directory is None:
+        directory = Path(__file__).parent / "level_data"
+    index_path = directory / "index.txt"
+    if not index_path.exists():
+        raise ValueError("index.txt not found")
+    levels: list[Level] = []
+    seen: set[str] = set()
+    listed: set[str] = {"index.txt"}
+    for raw in index_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            raise ValueError(f"Invalid index line: {line}")
+        name, moves_text = parts
+        if not re.fullmatch(r"[a-z0-9_]+", name):
+            raise ValueError(f"Invalid level name: {name}")
+        if name in seen:
+            raise ValueError(f"Duplicate level name: {name}")
+        if not re.fullmatch(r"[0-9]+", moves_text, flags=re.ASCII):
+            raise ValueError(f"Invalid min_moves: {moves_text}")
+        min_moves = int(moves_text)
+        if min_moves < 1:
+            raise ValueError("min_moves must be at least 1")
+        path = directory / f"{name}.txt"
+        if not path.exists():
+            raise ValueError(f"Level file missing: {name}.txt")
+        text = path.read_text(encoding="utf-8").rstrip("\n")
+        levels.append(Level(name, text, min_moves))
+        seen.add(name)
+        listed.add(f"{name}.txt")
+    for f in directory.glob("*.txt"):
+        if f.name not in listed:
+            raise ValueError(f"File not listed in index: {f.name}")
+    return levels
+
+
+def check_level(level: Level, max_states: int) -> str | None:
+    try:
+        parse_level(level.text)
+    except ValueError:
+        return f"Level {level.name} is invalid"
+    if "." not in level.text:
+        return f"Level {level.name} is already solved"
+    try:
+        solution = solve(level.text, max_states=max_states)
+    except SearchLimitError:
+        return f"Level {level.name} hit search limit"
+    if solution is None:
+        return f"Level {level.name} is unsolvable"
+    if count_solutions(level.text, 2) == 0:
+        return f"Level {level.name} is unsolvable"
+    if count_solutions(level.text, 2) == 2:
+        return f"Level {level.name} is not unique"
+    if len(solution.moves) != level.min_moves:
+        return f"Level {level.name} min_moves mismatch"
+    return None
+
+
+def check_levels(levels: list[Level], max_states: int = 200_000) -> list[str]:
+    problems: list[str] = []
+    for level in levels:
+        problem = check_level(level, max_states)
+        if problem is not None:
+            problems.append(problem)
+    return problems

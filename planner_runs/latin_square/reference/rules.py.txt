@@ -1,0 +1,171 @@
+from dataclasses import dataclass
+from typing import Final
+
+from engine.base import Game, IllegalMoveError
+
+SIZE: Final = 4
+CELLS: Final = 16
+ALLOWED: Final = "1234."
+
+
+@dataclass(frozen=True)
+class LatinState:
+    givens: tuple[int, ...]
+    cells: tuple[int, ...]
+
+
+def parse_level(text: str) -> list[str]:
+    if not isinstance(text, str):
+        raise ValueError("Level text must be a string")
+    lines = text.split("\n")
+    while lines and lines[0] == "":
+        lines.pop(0)
+    while lines and lines[-1] == "":
+        lines.pop()
+    if len(lines) != SIZE:
+        raise ValueError("Level must have exactly 4 rows")
+    for line in lines:
+        if len(line) != SIZE:
+            raise ValueError("Each row must have exactly 4 characters")
+        for ch in line:
+            if ch not in ALLOWED:
+                raise ValueError("Invalid character in level")
+    return lines
+
+
+def values_from_text(text: str) -> tuple[int, ...]:
+    lines = parse_level(text)
+    values: list[int] = []
+    for line in lines:
+        for ch in line:
+            if ch == ".":
+                values.append(0)
+            else:
+                values.append(int(ch))
+    return tuple(values)
+
+
+def row_cells(row: int) -> list[int]:
+    return [row * SIZE + c for c in range(SIZE)]
+
+
+def col_cells(col: int) -> list[int]:
+    return [r * SIZE + col for r in range(SIZE)]
+
+
+def conflicts(state: LatinState) -> frozenset[int]:
+    found: set[int] = set()
+    cells = state.cells
+    for i in range(CELLS):
+        if cells[i] == 0:
+            continue
+        row, col = divmod(i, SIZE)
+        for j in row_cells(row) + col_cells(col):
+            if j != i and cells[j] == cells[i]:
+                found.add(i)
+    return frozenset(found)
+
+
+def count_solutions(level_text: str, limit: int = 2) -> int:
+    values = list(values_from_text(level_text))
+    return _count(values, 0, limit)
+
+
+def _fits(values: list[int], index: int, value: int) -> bool:
+    row, col = divmod(index, SIZE)
+    for j in row_cells(row) + col_cells(col):
+        if j != index and values[j] == value:
+            return False
+    return True
+
+
+def _givens_consistent(values: list[int]) -> bool:
+    for i in range(CELLS):
+        if values[i] != 0 and not _fits(values, i, values[i]):
+            return False
+    return True
+
+
+def _count(values: list[int], start: int, limit: int) -> int:
+    if start == 0 and not _givens_consistent(values):
+        return 0
+    index = start
+    while index < CELLS and values[index] != 0:
+        index += 1
+    if index == CELLS:
+        return 1
+    total = 0
+    for value in range(1, SIZE + 1):
+        if _fits(values, index, value):
+            values[index] = value
+            total += _count(values, index + 1, limit - total)
+            values[index] = 0
+            if total >= limit:
+                return total
+    return total
+
+
+class LatinGame(Game[LatinState, tuple[int, int]]):
+    def __init__(self, level_text: str) -> None:
+        self._level_text: Final = level_text
+        self._initial: Final = self.deserialize(level_text)
+
+    def initial_state(self) -> LatinState:
+        return self._initial
+
+    def _is_legal(self, state: LatinState, move: object) -> bool:
+        if not isinstance(move, tuple) or len(move) != 2:
+            return False
+        index, value = move
+        if type(index) is not int or type(value) is not int:
+            return False
+        if index < 0 or index >= CELLS:
+            return False
+        if value < 1 or value > SIZE:
+            return False
+        if state.givens[index] != 0:
+            return False
+        if state.cells[index] == value:
+            return False
+        return True
+
+    def legal_moves(self, state: LatinState) -> list[tuple[int, int]]:
+        moves: list[tuple[int, int]] = []
+        for index in range(CELLS):
+            for value in range(1, SIZE + 1):
+                if self._is_legal(state, (index, value)):
+                    moves.append((index, value))
+        return moves
+
+    def apply(self, state: LatinState, move: tuple[int, int]) -> LatinState:
+        if not self._is_legal(state, move):
+            raise IllegalMoveError("Illegal move")
+        index, value = move
+        new_cells = list(state.cells)
+        new_cells[index] = value
+        return LatinState(state.givens, tuple(new_cells))
+
+    def is_won(self, state: LatinState) -> bool:
+        if 0 in state.cells:
+            return False
+        wanted = {1, 2, 3, 4}
+        for k in range(SIZE):
+            if {state.cells[i] for i in row_cells(k)} != wanted:
+                return False
+            if {state.cells[i] for i in col_cells(k)} != wanted:
+                return False
+        return True
+
+    def serialize(self, state: LatinState) -> str:
+        lines: list[str] = []
+        for r in range(SIZE):
+            chars = ""
+            for c in range(SIZE):
+                v = state.cells[r * SIZE + c]
+                chars += str(v) if v != 0 else "."
+            lines.append(chars)
+        return "\n".join(lines)
+
+    def deserialize(self, text: str) -> LatinState:
+        values = values_from_text(text)
+        return LatinState(values, values)
