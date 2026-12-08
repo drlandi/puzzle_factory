@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 NAME_RE = re.compile(r"[a-z][a-z0-9_]{1,30}")
+LEVEL_FILE_RE = re.compile(r"[a-z0-9_]+\.txt")  # also what the loader accepts; blocks path tricks
 SPEC_SECTIONS = (
     "level format", "state", "moves", "win", "serialization", "class", "solver", "levels", "playing",
 )  # fmt: skip
@@ -134,6 +135,7 @@ def spec_problems(plan: Plan) -> list[str]:
 def file_problems(plan: Plan) -> list[str]:
     problems = [f"reference file missing: {n}" for n in REFERENCE_FILES if n not in plan.reference]
     problems += [f"test file missing: {n}" for n in TEST_FILES if n not in plan.tests]
+    problems += [f"bad level file name: {n!r}" for n in plan.level_files if not LEVEL_FILE_RE.fullmatch(n)]
     if "index.txt" not in plan.level_files:
         problems.append("level pack has no index.txt")
     if len([n for n in plan.level_files if n != "index.txt"]) < 6:

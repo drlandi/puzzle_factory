@@ -1,0 +1,39 @@
+You are a careful Python engineer. Write a THROWAWAY REFERENCE IMPLEMENTATION of the game described by the spec below. It is not the shipped game: a cheap model will write that later. Its only job is to prove that the tests written for this spec can pass, and to be broken on purpose so we can prove the tests notice. So it must follow the spec to the letter, be simple and obviously correct, and be fast.
+
+Rules:
+- Python 3.12, standard library only. Type hints are welcome but not checked.
+- Implement exactly the five files below. Follow every sentence of the spec, including exact texts, error types, orders, tie rules and what is ignored. Where the spec is silent, choose the simplest behaviour and say nothing.
+- Import only from `engine.base`, `engine.search` and your own game package (`games.<game_name>...`). Do not import from other games.
+- No input or output in rules, solver or levels. `session.py` is pure: `frame()` returns text.
+- Keep every function small and every line easy to mutate: avoid clever one-liners that hide several decisions, because other people will change single lines of this code to test the tests.
+
+OUTPUT FORMAT (exactly this, nothing outside the blocks; no fenced code blocks around the file blocks):
+=== FILE: reference/__init__.py ===
+<empty or a docstring>
+=== END FILE ===
+=== FILE: reference/rules.py ===
+...
+=== END FILE ===
+=== FILE: reference/solver.py ===
+...
+=== END FILE ===
+=== FILE: reference/levels.py ===
+...
+=== END FILE ===
+=== FILE: reference/session.py ===
+...
+=== END FILE ===
+
+GAME NAME: {game_name}
+
+THE SPEC:
+{spec}
+
+THE GAME INTERFACE (engine/base.py):
+{engine_base}
+
+THE BREADTH-FIRST SEARCH HELPER (engine/search.py), which you may use in the solver:
+{engine_search}
+
+MODEL IMPLEMENTATION of another game, for style only (do not copy its rules):
+{example_code}

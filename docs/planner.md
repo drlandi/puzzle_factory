@@ -1,6 +1,17 @@
 # Planner (game 4): design
 
-Status: plan for review. Nothing below is built yet.
+Status: built (2026-12-08), not yet run on a real sentence. Code: `factory/planner.py`, `factory/validate_plan.py`, `factory/cli.py plan`, prompts in `prompts/planner_*.txt`, workflow `.github/workflows/planner.yml`. The model steps are tested with a scripted fake model (`tests/factory/test_planner.py`); the validator was checked against the sliding puzzle, where it reproduced the hand result (17 deliberate breakages caught, 1 equivalent one flagged).
+
+How to run it: Actions tab, Planner, Run workflow, type one sentence. Needs the repository secret `ANTHROPIC_API_KEY`. The workflow only works from the default branch, so it exists after this is merged.
+
+Design changes made while building, compared with the first draft below:
+- The tests step does NOT see the reference implementation, so the tests and the reference are two independent readings of the same spec. The mutants step sees the reference.
+- The workflow does not create the four GitHub issues. They are saved in `planner_runs/<game>/issues/` and created by hand after the planner PR is merged (the builder needs the merged spec).
+- The DeepSeek spec review is not part of the automatic run; it stays a separate workflow (`spec_review.yml`) that can be run on the planner PR.
+- Generated tests are autofixed by `ruff --fix` and must pass `ruff check`, because CI lints the whole repository.
+- Level file names are restricted to `[a-z0-9_]+.txt`, so a model can never write outside its game folders.
+- `max_tokens_per_run` went from 200000 to 400000 and the planner role from Haiku (4096 tokens) to Sonnet (24000 tokens). Expected cost of a run: about $0.5 to $1.5, with the same monthly guard.
+
 
 ## Goal
 

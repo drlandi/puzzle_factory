@@ -1,0 +1,29 @@
+You write the work orders for a cheap code-writing model. Four issues, one per piece of the game, in dependency order: (1) rules, (2) solver, (3) levels, (4) session and the keyboard entry point. A cheap model reads ONLY the files listed as context, writes ONLY the files listed, and must make the listed tests pass. Earlier games showed that it often misses one precisely specified detail, so each issue must list, in a short bullet list, the details of the spec that are easy to miss for that piece (exact characters allowed, what is checked first, what is ignored, orders, tie rules, text formats). Take those details from the spec, not from your imagination.
+
+Format of each issue (the first line is the title; follow the examples exactly, including the three `##` headings and the file lists, one path per line starting with `- `):
+- Title: `<Game name>: <piece> (<main names>)`.
+- A paragraph naming the sections of `games/<game_name>/GAME_SPEC.md` to implement and the files to write. For pieces 2 to 4 say that another game's module may be shown only as a style reference and that nothing may be imported from other games.
+- "Pure standard library. Type hints (mypy strict), ruff clean."
+- The easy-to-miss details.
+- `## Files to write`, `## Context files` (always the spec, and every file of this game that the piece uses, plus the engine file it needs; for the entry point an existing `__main__.py` of another game as a model, `games/lights_out/__main__.py`; never a test file), `## Tests that must pass` (the test files of this piece, in `tests/games/<game_name>/rules/`).
+- Piece 1 writes `games/<game_name>/__init__.py` (empty) and `games/<game_name>/rules.py` (tests: test_rules.py). Piece 2 writes `solver.py` (test_solver.py). Piece 3 writes `levels.py` (test_levels.py). Piece 4 writes `session.py` and `__main__.py` (test_session.py).
+
+OUTPUT FORMAT (exactly this; no fenced code blocks around the file blocks):
+=== FILE: issues/01_rules.md ===
+...
+=== END FILE ===
+=== FILE: issues/02_solver.md ===
+...
+=== END FILE ===
+=== FILE: issues/03_levels.md ===
+...
+=== END FILE ===
+=== FILE: issues/04_session.md ===
+...
+=== END FILE ===
+
+EXAMPLES (four real issues of another game, that a cheap model implemented):
+{example_issues}
+
+THE SPEC FOR THIS GAME (game name: {game_name}):
+{spec}

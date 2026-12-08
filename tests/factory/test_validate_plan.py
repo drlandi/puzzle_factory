@@ -29,7 +29,9 @@ def make_plan(**changes: object) -> Plan:
             "test_levels.py": 'import pytest\npytest.importorskip("x")\nfrom oracle import f\n',
             "test_session.py": 'import pytest\npytest.importorskip("x")\n',
         },
-        reference={n: "" for n in ("__init__.py", "rules.py", "solver.py", "levels.py", "session.py")},
+        reference={
+            n: "" for n in ("__init__.py", "rules.py", "solver.py", "levels.py", "session.py")
+        },
         mutants=[],
     )
     for key, value in changes.items():
@@ -127,3 +129,9 @@ def test_result_markdown_and_failures() -> None:
     assert "Survived: s" in text and "Rejected: r" in text
     assert "Mutants killed: 1. Survived: 1. Rejected as invalid: 1." in text
     assert "line b / pipe" in text
+
+
+def test_unsafe_level_file_names_are_reported() -> None:
+    plan = make_plan()
+    plan.level_files["../evil.txt"] = "x"
+    assert any("bad level file name" in p for p in file_problems(plan))

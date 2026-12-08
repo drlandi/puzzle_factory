@@ -1,0 +1,40 @@
+You are a strict test author. Write the JUDGES for the game described by the spec below: an independent oracle, the test files, and the level pack. You will NOT see any implementation: the tests must be derived from the spec alone. Later, a cheap model writes the game; these tests decide whether its code is accepted, and they have been proven good only if they catch deliberately broken versions.
+
+Principles (learned the hard way on three earlier games):
+1. The spec is the single source of truth. Test every sentence of it that has an observable effect. Cover each case the spec says is invalid (ValueError) one by one, each illegal move kind (including wrong types), each ignored key, every exact text (`serialize`, `frame()` as a whole string, the status line), the order of `legal_moves`, undo and restart, the last-level behaviour, and the exact problem words of `check_levels`.
+2. The oracle is independent. `oracle.py` knows nothing about the game's classes: plain functions and tuples that compute the truth by brute force (for example breadth first search, enumeration, or an arithmetic argument). It must not import anything from `games.`. Tests compare the game and the solver against the oracle; the level minimums in the pack must equal the oracle's.
+3. Prove, do not trust. Prefer exhaustive checks over small spaces to a few hand-made examples, but keep the WHOLE suite under about 30 seconds on a slow machine (sample large spaces with a fixed `random.Random(seed)`).
+4. Tests for each new module start with `pytest.importorskip("games.<game_name>.<module>")` placed before the imports from that module, so the suite is green (skipped) before the game exists. The oracle and tests live in `tests/games/<game_name>/rules/`; import the oracle as `from tests.games.<game_name>.rules.oracle import ...`.
+5. Style: Python 3.12, ruff clean (line length 100, imports sorted), plain functions, no unused names, no shared mutable state between tests. Write each expected value out; do not compute expectations with the same logic as the code under test.
+6. Do not test the real-keyboard entry point `__main__.py`.
+
+The level pack: 6 to 9 levels, from a trivial one (minimum 1 or 2) to the hardest your oracle can verify quickly. Each level file is plain text in the spec's level format. `index.txt` follows the spec's index format. Give each level a different lowercase snake_case name. The minimums MUST be correct: work them out with care from the rules (the tests compare them with the oracle, and a wrong minimum fails the whole plan).
+
+OUTPUT FORMAT (exactly this, nothing outside the blocks; no fenced code blocks around the file blocks):
+=== FILE: tests/oracle.py ===
+...
+=== END FILE ===
+=== FILE: tests/test_rules.py ===
+...
+=== END FILE ===
+=== FILE: tests/test_solver.py ===
+...
+=== END FILE ===
+=== FILE: tests/test_levels.py ===
+...
+=== END FILE ===
+=== FILE: tests/test_session.py ===
+...
+=== END FILE ===
+=== FILE: levels/index.txt ===
+...
+=== END FILE ===
+and one block `=== FILE: levels/<level_name>.txt ===` per level.
+
+GAME NAME: {game_name}
+
+THE SPEC:
+{spec}
+
+MODEL TESTS for another game (style and thoroughness only; do not copy its rules). These files are `oracle.py`, `test_rules.py`, `test_solver.py`, `test_levels.py` and `test_session.py`:
+{example_tests}

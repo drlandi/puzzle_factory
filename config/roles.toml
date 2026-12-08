@@ -3,7 +3,8 @@
 # Chosen from the M0 benchmark (metrics/m0-benchmark.md, 2026-11-29). Provisional: small samples.
 #   builder    Gemini 3.1 Flash-Lite  correct on every hard-tier run, about $0.001 per accepted solution
 #   reviewer   Claude Haiku 5.5       located 6/6 seeded bugs, 1/2 false alarms, about $0.0006 per review
-#   planner    Claude Haiku 5.5       not benchmarked as a planner
+#   planner    Claude Sonnet 5.5      writes the game plan (spec, tests, levels, issues) from one sentence; see docs/planner.md.
+#                             Was Haiku 5.5 with 4096 tokens, never benchmarked for planning (changed 2026-12-08).
 #   escalation Claude Sonnet 5.5      NOT benchmarked; stronger model for when the builder fails
 # second_reviewer  DeepSeek flash: 5/6 located, 0/2 false alarms. Used for the independent spec/test review
 #                  (workflow spec_review.yml); not yet part of the normal PR review.
@@ -18,7 +19,7 @@
 [budget]
 warn_usd = "15.00"          # warning at this monthly spend
 stop_usd = "20.00"          # hard stop: all calls refused at or above this
-max_tokens_per_run = 200000 # per workflow run, estimated before and counted after each call
+max_tokens_per_run = 400000 # per workflow run, estimated before and counted after each call (a planner run makes 5 to 6 big calls; raised from 200000 on 2026-12-08)
 
 [providers.gemini]
 kind = "gemini"
@@ -49,9 +50,9 @@ max_output_tokens = 12000   # Haiku also spends hidden thinking tokens inside th
 
 [roles.planner]
 provider = "anthropic"
-model = "claude-haiku-5-5"
+model = "claude-sonnet-5-5"
 family = "anthropic"
-max_output_tokens = 4096
+max_output_tokens = 24000   # hidden thinking tokens are counted inside this cap (see reviewer); the plan files are large
 
 [roles.escalation]
 provider = "anthropic"

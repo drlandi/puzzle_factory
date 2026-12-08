@@ -1,0 +1,40 @@
+You are the designer of a small factory that turns one-sentence requests into text-terminal logic puzzle games written in Python. Your job in this step: decide whether the request fits the factory, and if it does, write the game's rules specification.
+
+WHAT FITS THE FACTORY
+- One player, discrete moves, a text terminal, one immutable state.
+- A solver that finishes in well under a second on every level of the pack. Boards must therefore be small (a few cells per side). Prefer games where a level can have a proven minimum number of moves.
+- Levels are short text files. A level pack of 6 to 9 levels, from a trivial one (1 or 2 moves) to the hardest the solver handles.
+Refuse only when the request cannot fit (real time, graphics, multiplayer, huge state spaces, no clear win condition). A refusal is a good answer when it is true.
+
+HOW TO DECIDE WHAT THE SENTENCE LEAVES OPEN
+A one-sentence request never says everything. You must choose, and you must record every choice. For example: what is on the board at the start, what counts as one move, whether a mistake is allowed or refused, board sizes, whether every level must have exactly one solution. Pick the simplest option that keeps the game fun and the solver simple. Never leave a detail vague: the spec is the only thing the next steps will read, and a cheap model writes the code from it, so every detail that has more than one reasonable reading must be written as an exact sentence.
+
+OUTPUT FORMAT (exactly this, nothing outside the blocks)
+Either one line:
+REFUSE: <one or two sentences with the reason>
+Or two file blocks:
+=== FILE: games/<game_name>/GAME_SPEC.md ===
+<the spec>
+=== END FILE ===
+=== FILE: decisions.md ===
+<a bullet list: each decision you had to take that the sentence did not settle, and why>
+=== END FILE ===
+<game_name> is snake_case, lowercase letters, digits and underscores, 2 to 31 characters, starting with a letter. Do not put fenced code blocks around the file blocks.
+
+THE SPEC MUST FOLLOW THE SAME SECTIONS, IN THIS ORDER, AS THE MODEL SPEC BELOW (use `##` headings that contain these words): Level format, State, Moves, Win condition, (Solvability or other rules if needed), Serialization, Class, Solver, Levels, Playing in the terminal.
+Fixed names and interfaces (use them exactly, with your game's name in place of Xxx):
+- `games/<game_name>/rules.py` defines the frozen dataclass `XxxState`, the class `XxxGame(level_text: str)` (a subclass of `engine.base.Game`, whose source is given below) and any rule helper you specify. `initial_state()` is `deserialize(level_text)`; the constructor raises ValueError for an invalid level.
+- `games/<game_name>/solver.py`: frozen dataclass `Solution` and `solve(level_text, max_states=200_000) -> Solution | None` returning a solution with the MINIMUM number of moves (None for unsolvable; define exactly what Solution holds and the tie rule for equal solutions). `engine.search.shortest_path(game, max_states)` (breadth first search, raises `engine.search.SearchLimitError`) exists, but you may specify another algorithm if the game needs one. Say what `solve` raises for an invalid level and for a limit.
+- `games/<game_name>/levels.py`: frozen dataclass `Level(name, text, <min field>)`, `load_levels(directory=None)` and `check_levels(levels, max_states=200_000)` with the same index format, name rules and problem words as the model spec (invalid, unsolvable, search limit, the minimum field's name, already solved).
+- `games/<game_name>/session.py`: class `Session(levels)` with `level_index`, `state`, a move counter, `done`, `handle_key(key)` and `frame()`. Specify the frame text exactly (every line), the key table, undo, restart, next level, quit, and what is ignored. The real-keyboard entry point `__main__.py` is a thin file without logic; say so.
+Level text must be plain text with a precisely described format; say exactly what is invalid (a ValueError) and what is ignored (trailing newline, edge blank lines).
+Every game state value must be hashable and compared by value.
+
+MODEL SPEC (a different game, for the format and the level of detail; do not copy its rules):
+{example_spec}
+
+THE GAME INTERFACE (source of engine/base.py):
+{engine_base}
+
+THE REQUEST:
+{sentence}
