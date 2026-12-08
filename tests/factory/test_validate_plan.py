@@ -9,7 +9,9 @@ from factory.validate_plan import (
     ValidationResult,
     apply_mutant,
     file_problems,
+    format_mutants,
     load_mutants,
+    parse_mutants_text,
     spec_problems,
 )
 
@@ -113,6 +115,40 @@ def test_load_mutants_reads_the_planner_json() -> None:
 def test_load_mutants_refuses_bad_input(text: str) -> None:
     with pytest.raises((ValueError, KeyError, TypeError)):
         load_mutants(text)
+
+
+HARD_CODE = 'if text.startswith("a"):\n    return "x\\n"  # quotes, a backslash and a tab\t'
+
+
+def test_plain_text_mutants_need_no_escaping() -> None:
+    text = (
+        f"@@@ MUTANT rules.py\n@@@ OLD\n{HARD_CODE}\n@@@ NEW\nreturn None\n@@@ END\n"
+        "@@@ MUTANT solver.py\n@@@ OLD\n    x = 1\n@@@ NEW\n@@@ END\n"
+    )
+    mutants = parse_mutants_text(text)
+    assert mutants == [
+        Mutant("rules.py", HARD_CODE, "return None"),
+        Mutant("solver.py", "    x = 1", ""),
+    ]
+
+
+def test_format_and_parse_mutants_round_trip() -> None:
+    mutants = [Mutant("rules.py", HARD_CODE, "pass"), Mutant("levels.py", "a\nb", "a\nc")]
+    assert parse_mutants_text(format_mutants(mutants)) == mutants
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "no markers here",
+        "@@@ MUTANT rules.py\n@@@ OLD\nx\n@@@ END\n",  # no NEW part
+        "@@@ MUTANT a.py\n@@@ OLD\nx\n@@@ NEW\ny\n@@@ END\n@@@ MUTANT b.py\n@@@ OLD\nz\n",  # cut off
+    ],
+)
+def test_plain_text_mutants_refuse_bad_input(text: str) -> None:
+    with pytest.raises(ValueError):
+        parse_mutants_text(text)
 
 
 def test_result_markdown_and_failures() -> None:

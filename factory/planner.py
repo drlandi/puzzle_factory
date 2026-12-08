@@ -32,7 +32,9 @@ from .validate_plan import (
     Mutant,
     Plan,
     ValidationResult,
+    format_mutants,
     load_mutants,
+    parse_mutants_text,
     validate,
 )
 
@@ -40,9 +42,16 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL_GAME = "sliding_puzzle"  # the validated game used as the format example in the prompts
 MAX_SENTENCE_CHARS = 600
 MAX_REPAIR_ROUNDS = 1
-BLOCK_RE = re.compile(r"^=== FILE: (\S+) ===\n(.*?)\n=== END FILE ===[ \t]*$", re.DOTALL | re.MULTILINE)
+BLOCK_RE = re.compile(
+    r"^=== FILE: (\S+) ===\n(.*?)\n=== END FILE ===[ \t]*$", re.DOTALL | re.MULTILINE
+)
 SPEC_PATH_RE = re.compile(r"games/([a-z][a-z0-9_]{1,30})/GAME_SPEC\.md")
-ISSUE_FILES = ("issues/01_rules.md", "issues/02_solver.md", "issues/03_levels.md", "issues/04_session.md")
+ISSUE_FILES = (
+    "issues/01_rules.md",
+    "issues/02_solver.md",
+    "issues/03_levels.md",
+    "issues/04_session.md",
+)
 
 PLANNER_SYSTEM = (
     "You are a meticulous software designer and test author. You follow the requested output format "
@@ -73,7 +82,11 @@ class PlanRun:
 
     @property
     def ok(self) -> bool:
-        return bool(self.plan) and bool(self.validation and self.validation.passed) and not self.issue_problems
+        return (
+            bool(self.plan)
+            and bool(self.validation and self.validation.passed)
+            and not self.issue_problems
+        )
 
 
 def parse_blocks(text: str) -> dict[str, str]:
@@ -92,7 +105,8 @@ def read_prompt(name: str, root: Path) -> str:
 
 def model_files(root: Path, pattern_dir: str, names: tuple[str, ...]) -> str:
     return "\n".join(
-        f"--- {name} ---\n{(root / pattern_dir / name).read_text(encoding='utf-8')}" for name in names
+        f"--- {name} ---\n{(root / pattern_dir / name).read_text(encoding='utf-8')}"
+        for name in names
     )
 
 
@@ -143,7 +157,7 @@ def plan_files(plan: Plan, issues: dict[str, str] | None = None) -> str:
     parts += [f"--- levels/{n} ---\n{t}" for n, t in plan.level_files.items()]
     parts += [f"--- tests/{n} ---\n{t}" for n, t in plan.tests.items()]
     parts += [f"--- reference/{n} ---\n{t}" for n, t in plan.reference.items()]
-    parts.append("--- mutants.json ---\n" + json.dumps([m.__dict__ for m in plan.mutants], indent=1))
+    parts.append("--- mutants.txt ---\n" + format_mutants(plan.mutants))
     return "\n".join(parts)
 
 
@@ -151,6 +165,8 @@ def apply_repair(plan: Plan, blocks: dict[str, str]) -> None:
     for path, body in blocks.items():
         if path == f"games/{plan.name}/GAME_SPEC.md":
             plan.spec = body
+        elif path == "mutants.txt":
+            plan.mutants = parse_mutants_text(body)
         elif path == "mutants.json":
             plan.mutants = load_mutants(body)
         elif path.startswith("reference/") and path.removeprefix("reference/") in REFERENCE_FILES:
@@ -166,7 +182,9 @@ def run_plan(
 ) -> PlanRun:
     sentence = " ".join(sentence.split())
     if not sentence or len(sentence) > MAX_SENTENCE_CHARS:
-        raise PlannerError(f"the request must be one sentence of 1 to {MAX_SENTENCE_CHARS} characters")
+        raise PlannerError(
+            f"the request must be one sentence of 1 to {MAX_SENTENCE_CHARS} characters"
+        )
     run = PlanRun(sentence=sentence)
     example_spec = (root / "games" / MODEL_GAME / "GAME_SPEC.md").read_text(encoding="utf-8")
     engine_base = (root / "engine" / "base.py").read_text(encoding="utf-8")
@@ -188,11 +206,17 @@ def run_plan(
     blocks = parse_blocks(text)
     spec_paths = [p for p in blocks if SPEC_PATH_RE.fullmatch(p)]
     if len(spec_paths) != 1 or "decisions.md" not in blocks:
-        raise PlannerError("the spec step must return one games/<name>/GAME_SPEC.md and decisions.md")
+        raise PlannerError(
+            "the spec step must return one games/<name>/GAME_SPEC.md and decisions.md"
+        )
     match = SPEC_PATH_RE.fullmatch(spec_paths[0])
     assert match is not None
     name = match.group(1)
-    if not NAME_RE.fullmatch(name) or (root / "games" / name).exists() or (root / "tests/games" / name).exists():
+    if (
+        not NAME_RE.fullmatch(name)
+        or (root / "games" / name).exists()
+        or (root / "tests/games" / name).exists()
+    ):
         raise PlannerError(f"the game name {name!r} is invalid or already used")
     spec = blocks[spec_paths[0]]
     run.name, run.decisions = name, blocks["decisions.md"]
@@ -254,13 +278,15 @@ def run_plan(
         ref=ref,
     )
     blocks = parse_blocks(text)
-    need(blocks, ["mutants.json"], "mutants")
+    need(blocks, ["mutants.txt"], "mutants")
     try:
-        mutants: list[Mutant] = load_mutants(blocks["mutants.json"])
-    except (ValueError, KeyError, TypeError) as error:
-        raise PlannerError(f"the mutants step returned unusable JSON: {error}") from error
+        mutants: list[Mutant] = parse_mutants_text(blocks["mutants.txt"])
+    except ValueError as error:
+        raise PlannerError(f"the mutants step returned unusable text: {error}") from error
 
-    plan = Plan(name=name, spec=spec, level_files=levels, tests=tests, reference=reference, mutants=mutants)
+    plan = Plan(
+        name=name, spec=spec, level_files=levels, tests=tests, reference=reference, mutants=mutants
+    )
     run.plan = plan
 
     # 5. issues
@@ -286,7 +312,9 @@ def run_plan(
     run.issue_problems = check_issues(run.issues, plan, root)
     while not run.ok and run.repair_rounds < repair_rounds:
         run.repair_rounds += 1
-        failures = (run.validation.failures() if run.validation else "") + "\n".join(run.issue_problems)
+        failures = (run.validation.failures() if run.validation else "") + "\n".join(
+            run.issue_problems
+        )
         text = ask(
             router,
             run,
@@ -346,8 +374,15 @@ def summary(run: PlanRun, model: str) -> str:
     """The pull request body, or the comment when the planner refused."""
     lines = [f"**Planner result for:** {run.sentence}", ""]
     if run.refused:
-        return "\n".join(lines + ["**The planner refused:** " + run.refused, "", cost_line(run, model)]) + "\n"
-    lines.append(f"Game name chosen: `{run.name}`. Model: `{model}`. Repair rounds used: {run.repair_rounds}.")
+        return (
+            "\n".join(
+                lines + ["**The planner refused:** " + run.refused, "", cost_line(run, model)]
+            )
+            + "\n"
+        )
+    lines.append(
+        f"Game name chosen: `{run.name}`. Model: `{model}`. Repair rounds used: {run.repair_rounds}."
+    )
     verdict = "VALIDATION PASSED" if run.ok else "VALIDATION FAILED (draft: needs a human)"
     lines += ["", f"## {verdict}", ""]
     if run.validation:

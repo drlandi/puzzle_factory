@@ -135,16 +135,22 @@ def spec_problems(plan: Plan) -> list[str]:
 def file_problems(plan: Plan) -> list[str]:
     problems = [f"reference file missing: {n}" for n in REFERENCE_FILES if n not in plan.reference]
     problems += [f"test file missing: {n}" for n in TEST_FILES if n not in plan.tests]
-    problems += [f"bad level file name: {n!r}" for n in plan.level_files if not LEVEL_FILE_RE.fullmatch(n)]
+    problems += [
+        f"bad level file name: {n!r}" for n in plan.level_files if not LEVEL_FILE_RE.fullmatch(n)
+    ]
     if "index.txt" not in plan.level_files:
         problems.append("level pack has no index.txt")
     if len([n for n in plan.level_files if n != "index.txt"]) < 6:
         problems.append("fewer than 6 levels")
-    if "oracle" not in plan.tests.get("test_levels.py", "") or "oracle" not in plan.tests.get("test_solver.py", ""):
+    if "oracle" not in plan.tests.get("test_levels.py", "") or "oracle" not in plan.tests.get(
+        "test_solver.py", ""
+    ):
         problems.append("test_levels.py and test_solver.py must use the independent oracle module")
     for text_name, body in plan.tests.items():
         if text_name.startswith("test_") and "importorskip" not in body:
-            problems.append(f"{text_name} has no pytest.importorskip (CI must stay green before the game exists)")
+            problems.append(
+                f"{text_name} has no pytest.importorskip (CI must stay green before the game exists)"
+            )
     return problems
 
 
@@ -153,7 +159,13 @@ def make_workspace(plan: Plan, repo: Path, root: Path, *, with_reference: bool) 
     shutil.copy(repo / "pyproject.toml", root / "pyproject.toml")
     game_dir = root / "games" / plan.name
     tests_dir = root / "tests" / "games" / plan.name / "rules"
-    for package in (root / "games", root / "tests", root / "tests" / "games", tests_dir.parent, tests_dir):
+    for package in (
+        root / "games",
+        root / "tests",
+        root / "tests" / "games",
+        tests_dir.parent,
+        tests_dir,
+    ):
         package.mkdir(parents=True, exist_ok=True)
         (package / "__init__.py").write_text("", encoding="utf-8")
     (game_dir / "level_data").mkdir(parents=True, exist_ok=True)
@@ -174,7 +186,9 @@ def apply_mutant(text: str, mutant: Mutant) -> str | None:
     return text.replace(mutant.old, mutant.new, 1)
 
 
-def validate(plan: Plan, repo: Path, *, suite_timeout: float = 300, mutant_timeout: float = 120) -> ValidationResult:
+def validate(
+    plan: Plan, repo: Path, *, suite_timeout: float = 300, mutant_timeout: float = 120
+) -> ValidationResult:
     result = ValidationResult()
     problems = spec_problems(plan) + file_problems(plan)
     result.checks.append(Check("plan files and spec sections", not problems, "; ".join(problems)))
@@ -190,8 +204,15 @@ def validate(plan: Plan, repo: Path, *, suite_timeout: float = 300, mutant_timeo
         # 2. skips cleanly without the game
         make_workspace(plan, repo, before, with_reference=False)
         code, out, _ = run(pytest_args(plan.name), before, suite_timeout)
-        ok = code in (0, 5) and "skipped" in out and "failed" not in out and "error" not in out.lower()
-        result.checks.append(Check("tests skip cleanly before the game exists", ok, "" if ok else out[-TAIL:]))
+        ok = (
+            code in (0, 5)
+            and "skipped" in out
+            and "failed" not in out
+            and "error" not in out.lower()
+        )
+        result.checks.append(
+            Check("tests skip cleanly before the game exists", ok, "" if ok else out[-TAIL:])
+        )
 
         # 3. ruff on the tests (autofix like the builder does, keep the fixed text)
         make_workspace(plan, repo, after, with_reference=True)
@@ -201,13 +222,17 @@ def validate(plan: Plan, repo: Path, *, suite_timeout: float = 300, mutant_timeo
         for name in plan.tests:
             plan.tests[name] = (tests_dir / name).read_text(encoding="utf-8")
         code, out, _ = run(["ruff", "check", "--output-format", "concise", tests_rel], after, 60)
-        result.checks.append(Check("tests are ruff clean", code == 0, "" if code == 0 else out[-TAIL:]))
+        result.checks.append(
+            Check("tests are ruff clean", code == 0, "" if code == 0 else out[-TAIL:])
+        )
 
         # 4. all tests pass on the reference
         code, out, seconds = run(pytest_args(plan.name), after, suite_timeout)
         result.suite_seconds = seconds
         ok = code == 0 and "passed" in out and "skipped" not in out and "xfailed" not in out
-        result.checks.append(Check("all tests pass on the reference", ok, "" if ok else out[-TAIL:]))
+        result.checks.append(
+            Check("all tests pass on the reference", ok, "" if ok else out[-TAIL:])
+        )
         result.checks.append(Check(f"suite runs in under {MAX_SUITE_SECONDS:.0f} s", seconds < MAX_SUITE_SECONDS,
                                    f"{seconds:.1f} s"))  # fmt: skip
 
@@ -218,7 +243,11 @@ def validate(plan: Plan, repo: Path, *, suite_timeout: float = 300, mutant_timeo
             "print('\\n'.join(problems) or 'OK')\n"
         )
         code, out, _ = run([sys.executable, "-c", snippet], after, 120)
-        result.checks.append(Check("reference accepts the level pack", code == 0 and out.strip() == "OK", out[-TAIL:]))
+        result.checks.append(
+            Check(
+                "reference accepts the level pack", code == 0 and out.strip() == "OK", out[-TAIL:]
+            )
+        )
 
         if not all(check.ok for check in result.checks):
             return result
@@ -242,6 +271,28 @@ def validate(plan: Plan, repo: Path, *, suite_timeout: float = 300, mutant_timeo
         result.checks.append(Check("every mutant is killed by the tests", not result.survivors,
                                    "; ".join(result.survivors)))  # fmt: skip
     return result
+
+
+MUTANT_RE = re.compile(
+    r"^@@@ MUTANT (\S+)[ \t]*\n@@@ OLD[ \t]*\n(.*?)^@@@ NEW[ \t]*\n(.*?)^@@@ END[ \t]*$",
+    re.DOTALL | re.MULTILINE,
+)
+
+
+def parse_mutants_text(text: str) -> list[Mutant]:
+    """Plain-text mutants (no escaping needed): `@@@ MUTANT file`, `@@@ OLD`, `@@@ NEW`, `@@@ END`."""
+    found = MUTANT_RE.findall(text)
+    declared = len(re.findall(r"^@@@ MUTANT ", text, re.MULTILINE))
+    if not found or len(found) != declared:
+        raise ValueError(f"expected {declared} well-formed mutants, could read {len(found)}")
+    return [Mutant(f, o.removesuffix("\n"), n.removesuffix("\n")) for f, o, n in found]
+
+
+def format_mutants(mutants: list[Mutant]) -> str:
+    """The same plain-text format, to show mutants to a model."""
+    return "\n".join(
+        f"@@@ MUTANT {m.file}\n@@@ OLD\n{m.old}\n@@@ NEW\n{m.new}\n@@@ END" for m in mutants
+    )
 
 
 def load_mutants(text: str) -> list[Mutant]:

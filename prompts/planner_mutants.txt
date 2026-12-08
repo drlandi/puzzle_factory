@@ -10,11 +10,24 @@ Cover, where the code has them: the order of moves, a board edge or bound off by
 
 Write between 16 and 24 mutants.
 
-OUTPUT FORMAT (exactly this; no fenced code blocks):
-=== FILE: mutants.json ===
-[{"file": "rules.py", "old": "...", "new": "..."}, ...]
+OUTPUT FORMAT (exactly this; no fenced code blocks, and NO escaping of any kind: copy the code as it is):
+=== FILE: mutants.txt ===
+@@@ MUTANT rules.py
+@@@ OLD
+    if width < 2:
+        return False
+@@@ NEW
+    if width < 3:
+        return False
+@@@ END
+@@@ MUTANT solver.py
+@@@ OLD
+...exact text...
+@@@ NEW
+...replacement text...
+@@@ END
 === END FILE ===
-The content must be valid JSON (escape quotes and newlines inside strings).
+Each mutant is four marker lines that start at the beginning of a line: `@@@ MUTANT <file>`, `@@@ OLD`, `@@@ NEW`, `@@@ END`. The text between `@@@ OLD` and `@@@ NEW` is the old text, and the text between `@@@ NEW` and `@@@ END` is the new text, each exactly as in the code (keep the indentation; the line break before the next marker is not part of the text).
 
 GAME NAME: {game_name}
 
