@@ -1,0 +1,73 @@
+# Planner (game 4): design
+
+Status: plan for review. Nothing below is built yet.
+
+## Goal
+
+Replace the hand-made part of a new game (`docs/new_game.md`, steps 1 to 4: spec, level pack, judge tests, validation) with a program that starts from **one sentence**, and measure honestly how far it gets. Games 1 to 3 showed that the human judge work is the expensive part (hours), while the builder costs about two cents.
+
+Test sentence for game 4: *"A game where you fill a 4x4 grid so every row and column has the numbers 1 to 4 once."* (a Latin square puzzle). Game 5: Landi writes the sentence alone.
+
+## What it is: one general program, not tied to one game
+
+`python -m factory.cli plan --sentence "..."`, also runnable from GitHub Actions (`planner.yml`, manual "Run workflow" with a text box for the sentence). Cloud only, no local machine needed.
+
+Fixed steps for any sentence:
+
+1. **Scope check.** The planner may refuse: the factory only fits single-player, discrete-move, text-terminal games with a solver that finishes fast. A refusal with a reason is a valid, recorded result.
+2. **Spec call.** Input: the sentence, `docs/new_game.md`, and the Lights Out `GAME_SPEC.md` as a model of the format. Output: `GAME_SPEC.md` in the same section order, plus a list of open questions it had to decide (for the human summary).
+3. **Judges call(s).** Input: the new spec plus the Lights Out test files as a style model. Output: the independent oracle, `test_rules.py`, `test_solver.py`, `test_levels.py`, `test_session.py`, the level pack with minimums, and a **throwaway reference implementation**.
+4. **Mutants call.** Output: a list of deliberate breakages, each `{file, old, new}`: change one line of the reference. Every `old` must occur exactly once (checked by the program).
+5. **Builder issues.** Four issue texts (rules, solver, levels, session), in the proven format: files to write, context files, tests that must pass, and a list of easy-to-miss details taken from the spec.
+
+## Automatic validation (no model, runs in CI)
+
+`factory/validate_plan.py` does what was done by hand for game 3:
+
+1. Copy the reference into a temporary package, run all the generated tests: **all must pass**.
+2. Apply each mutant, run the tests: **each must fail** (a surviving mutant is reported; the planner gets one repair round, then the survivors go in the report).
+3. Check every level: solvable, the solver's minimum equals the stated minimum, and the oracle (independent of the reference) agrees. For a puzzle with a unique answer (like Latin squares) the oracle also checks that the solution is **unique**.
+4. Check speed (the whole suite under a time limit) and that ruff and mypy are clean on the reference.
+5. Check the spec has every required section in the required order.
+
+Output: `validation_report.md` (what passed, which mutants survived, cost, attempts).
+
+## What the human sees
+
+A pull request with: the spec, the level pack, the tests, `validation_report.md`, and the four issue texts. The PR description starts with a short plain summary: decisions the planner made that the sentence did not specify, survivors, cost. The human reads that, approves by merging, then adds the label to the first issue as in game 3.
+
+The reference and the mutants are kept under `planner_runs/<game>/` (not part of the game, not imported), so the validation can be repeated.
+
+## Models and cost
+
+- Planner role changes from Claude Haiku 5.5 (4096 output tokens, never benchmarked for planning) to **Claude Sonnet 5.5**, with a high output cap (hidden thinking tokens are counted inside the cap; Haiku and DeepSeek both returned empty text that way).
+- A different family reviews the result: the existing DeepSeek `second_reviewer` runs the independent spec review (`prompts/spec_review.txt`) on the generated spec, as in the Sokoban pilot.
+- Expected cost: well under $1 per run. The monthly budget guard ($15 warn, $20 stop) and the per-run token cap apply through the router, as for every other call.
+- The planner code is written by hand (it is factory code, not game code). That effort is recorded as part of the game 4 cost.
+
+## What would count as success, and failure
+
+Measured and written down for game 4, whatever the result:
+
+| measure | how |
+|---|---|
+| Did validation pass (reference green, mutants all killed)? | `validation_report.md` |
+| Number of planner attempts and repair rounds | cost log |
+| Planner cost against about 2 hours of hand work for game 3 | cost log, session notes |
+| Decisions the sentence left open, and whether the planner's choices were sensible | human read |
+| Human edits needed before merging the planner PR | git diff |
+| Builder first-attempt passes on the four issues | builder reports |
+| Does the same program also work on a second, different sentence (game 5)? | game 5 |
+
+Failure is a result too. Likely failure points, written down in advance so they are not excused later:
+
+- The planner writes tests and reference from the same misreading of the spec, so the check passes while both are wrong. Validation checks consistency, not truth. The independent oracle and the human read of the decisions list are the guard.
+- Weak or trivial mutants (for example mutants that change nothing). The program rejects any mutant whose `old` is not found or whose result is identical.
+- Specs that are too vague for the cheap builder to follow. This shows up as builder failures and is the real end-to-end test.
+
+## Order of work
+
+1. This document reviewed and merged.
+2. `factory/planner.py`, `factory/validate_plan.py`, prompts in `prompts/`, tests for the program itself, role config change, `planner.yml`.
+3. Run on the Latin square sentence; read the summary; fix only the planner, not the output by hand, unless recorded.
+4. Builder issues for the generated game; metrics file for game 4.
