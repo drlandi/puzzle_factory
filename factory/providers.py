@@ -87,11 +87,13 @@ class AnthropicProvider:
         http_post: HttpPost = urllib_post,
         base_url: str = "https://api.anthropic.com",
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        disable_thinking: bool = False,
     ) -> None:
         self._api_key = api_key
         self._post = http_post
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
+        self._disable_thinking = disable_thinking
 
     def complete(
         self, model: str, system: str | None, prompt: str, max_output_tokens: int
@@ -103,6 +105,8 @@ class AnthropicProvider:
         }
         if system:
             body["system"] = system
+        if self._disable_thinking:
+            body["thinking"] = {"type": "disabled"}
         headers = {
             "x-api-key": self._api_key,
             "anthropic-version": "2023-06-01",
@@ -215,7 +219,11 @@ def _build_one(
     timeout = spec.timeout_seconds or DEFAULT_TIMEOUT_SECONDS
     if spec.kind == "anthropic":
         return AnthropicProvider(
-            key, http_post, base_url=spec.base_url or "https://api.anthropic.com", timeout=timeout
+            key,
+            http_post,
+            base_url=spec.base_url or "https://api.anthropic.com",
+            timeout=timeout,
+            disable_thinking=spec.disable_thinking,
         )
     if spec.kind == "gemini":
         return GeminiProvider(
