@@ -11,11 +11,6 @@
  },
  {
   "file": "rules.py",
-  "old": "    if state.fixed[index]:\n        return []\n    if state.cells[index] != 0:\n        return []",
-  "new": "    if state.cells[index] != 0:\n        return []"
- },
- {
-  "file": "rules.py",
   "old": "    used = set(_row_values(state.cells, index)) | set(_col_values(state.cells, index))",
   "new": "    used = set(_row_values(state.cells, index))"
  },
@@ -68,11 +63,6 @@
   "file": "session.py",
   "old": "        self.state = self._history.pop()\n        self.moves -= 1",
   "new": "        self.state = self._history.pop()\n        self.moves -= 1\n        self.cursor = 0"
- },
- {
-  "file": "session.py",
-  "old": "        if self._solved():\n            return\n        move = (self.cursor, value)",
-  "new": "        move = (self.cursor, value)"
  },
  {
   "file": "session.py",
