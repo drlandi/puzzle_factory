@@ -1,4 +1,3 @@
-import json
 import shutil
 from pathlib import Path
 
@@ -62,8 +61,8 @@ def judges_reply() -> str:
 
 
 def mutants_reply() -> str:
-    data = [{"file": "rules.py", "old": "# rules.py", "new": "# changed"}]
-    return block("mutants.json", json.dumps(data))
+    text = "@@@ MUTANT rules.py\n@@@ OLD\n# rules.py\n@@@ NEW\n# changed\n@@@ END\n"
+    return block("mutants.txt", text)
 
 
 def issue(title: str, write: str, tests: str) -> str:
@@ -191,8 +190,8 @@ def test_missing_files_in_a_step_are_reported(tmp_path: Path) -> None:
         run_plan(router, "A game.", ROOT, ref="plan-1")
 
 
-def test_unusable_mutants_json_is_reported(tmp_path: Path) -> None:
-    replies = [spec_reply(), reference_reply(), judges_reply(), block("mutants.json", "not json")]
+def test_unusable_mutants_text_is_reported(tmp_path: Path) -> None:
+    replies = [spec_reply(), reference_reply(), judges_reply(), block("mutants.txt", "not mutants")]
     router, _ = make_router(tmp_path / "costs.csv", replies)
     with pytest.raises(PlannerError, match="mutants"):
         run_plan(router, "A game.", ROOT, ref="plan-1")
@@ -242,6 +241,8 @@ def test_apply_repair_ignores_unknown_paths() -> None:
     assert plan.reference == {"rules.py": "r"} and plan.tests == {"oracle.py": "o"}
     apply_repair(plan, {"mutants.json": '[{"file": "rules.py", "old": "r", "new": "q"}]'})
     assert plan.mutants == [Mutant("rules.py", "r", "q")]
+    apply_repair(plan, {"mutants.txt": "@@@ MUTANT rules.py\n@@@ OLD\nr\n@@@ NEW\nz\n@@@ END\n"})
+    assert plan.mutants == [Mutant("rules.py", "r", "z")]
 
 
 def test_check_issues_flags_bad_paths() -> None:

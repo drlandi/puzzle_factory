@@ -82,3 +82,14 @@ Failure is a result too. Likely failure points, written down in advance so they 
 2. `factory/planner.py`, `factory/validate_plan.py`, prompts in `prompts/`, tests for the program itself, role config change, `planner.yml`.
 3. Run on the Latin square sentence; read the summary; fix only the planner, not the output by hand, unless recorded.
 4. Builder issues for the generated game; metrics file for game 4.
+
+## Real-run log (honest record)
+
+Each failure below was a problem in the plumbing around the planner, found only by running it for real. None was found by the unit tests, because they use a fake model.
+
+| Run | Result | Cost | Cause and fix |
+|---|---|---|---|
+| 1 | failed at step 3 | about $0.26 | Anthropic answer took longer than the 120 s HTTP timeout. Provider `timeout_seconds` setting, 600 s (PR #86). |
+| 2 | failed at step 3 | about $0.27 | Hidden thinking used the whole 24000-token cap, so no text came back. Thinking turned off for the planner provider (PR #87). |
+| 3 | failed in 19 s | $0.00 | Sonnet 5.5 rejects `thinking: disabled` (HTTP 400); `between_tools` is the lowest setting there (PR #88). |
+| 4 | failed at step 4 | about $0.32 | Steps 1 to 3 worked. The mutants step wrote JSON with an escaping mistake inside code strings. The mutants step now uses a plain-text format (`@@@ MUTANT` / `@@@ OLD` / `@@@ NEW` / `@@@ END`) that needs no escaping. Lesson: never ask a model to escape code by hand. |
