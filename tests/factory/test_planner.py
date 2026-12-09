@@ -183,9 +183,8 @@ def test_bad_sentences_cost_nothing(tmp_path: Path, sentence: str) -> None:
 
 
 def test_missing_files_in_a_step_are_reported(tmp_path: Path) -> None:
-    router, _ = make_router(
-        tmp_path / "costs.csv", [spec_reply(), block("reference/rules.py", "x")]
-    )
+    bad = block("reference/rules.py", "x")
+    router, _ = make_router(tmp_path / "costs.csv", [spec_reply(), bad, bad])
     with pytest.raises(PlannerError, match="reference step did not return"):
         run_plan(router, "A game.", ROOT, ref="plan-1")
 
@@ -227,11 +226,27 @@ def test_spec_reply_without_line_breaks_is_asked_for_again_and_counted(
 
 
 def test_missing_files_in_a_later_step_show_the_reply_too(tmp_path: Path) -> None:
-    replies = [spec_reply(), block("reference/rules.py.txt", "# only one file")]
-    router, _ = make_router(tmp_path / "costs.csv", replies)
+    bad = block("reference/rules.py.txt", "# only one file")
+    router, provider = make_router(tmp_path / "costs.csv", [spec_reply(), bad, bad])
     with pytest.raises(PlannerError) as caught:
         run_plan(router, "A game.", ROOT, ref="plan-1")
     assert "files it did return: reference/rules.py.txt" in str(caught.value)
+    assert len(provider.prompts) == 3 and "could not be read" in provider.prompts[2]
+
+
+def test_any_step_is_asked_again_once_when_its_reply_has_no_line_breaks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(planner, "validate", passing)
+    replies = happy_replies()
+    # the tests step (3rd call) comes back on one line, then well formed
+    replies = [*replies[:3], judges_reply().replace("\n", " "), *replies[3:]]
+    replies[2], replies[3] = replies[3], replies[2]  # bad one first, good one second
+    router, provider = make_router(tmp_path / "costs.csv", replies)
+    run = run_plan(router, "A game.", ROOT, ref="plan-1")
+    assert run.format_retries == 1 and len(provider.prompts) == 6
+    assert "could not be read" in provider.prompts[3]
+    assert "never joined into one long line" in planner.PLANNER_SYSTEM
 
 
 def test_empty_reply_points_at_the_output_limit(tmp_path: Path) -> None:
