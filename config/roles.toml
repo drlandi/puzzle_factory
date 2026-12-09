@@ -54,6 +54,15 @@ model = "gemini-3.1-flash-lite"
 family = "google"
 max_output_tokens = 8192
 
+# Used ONLY when the builder's provider stays unavailable after its retries (temporary server errors such as
+# Gemini's "503 high demand", seen on 2026-12-08 and 2026-12-09). The builder PR says which model answered.
+# A real mistake (400, bad key) or a timeout is never rerouted here.
+[roles.builder_fallback]
+provider = "deepseek"
+model = "deepseek-flash"
+family = "deepseek"
+max_output_tokens = 12000
+
 [roles.reviewer]
 provider = "anthropic"
 model = "claude-haiku-5-5"
