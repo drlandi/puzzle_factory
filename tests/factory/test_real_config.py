@@ -80,7 +80,7 @@ def test_deepseek_big_cap_role_exists_and_fits_the_run_cap() -> None:
 def test_real_roles_are_the_m0_choices_and_priced() -> None:
     config = load_config(ROOT / "config" / "roles.toml")
     prices = load_prices(ROOT / "config" / "prices.toml")
-    assert config.roles["builder"].model == "deepseek-flash"  # temporary: Gemini 503 outage, 2026-12-08
+    assert config.roles["builder"].model == "gemini-3.1-flash-lite"
     assert config.roles["reviewer"].model == "claude-haiku-5-5"
     assert config.roles["escalation"].model == "claude-sonnet-5-5"
     assert config.roles["builder"].family != config.roles["reviewer"].family
@@ -101,14 +101,14 @@ def test_real_config_needs_all_keys_and_builds_with_them() -> None:
     built = build_providers(
         config, environ={"GEMINI_API_KEY": "x", "ANTHROPIC_API_KEY": "y", "DEEPSEEK_API_KEY": "z"}
     )
-    assert set(built) == {"anthropic", "anthropic_planner", "deepseek"}  # no role uses gemini right now
+    assert set(built) == {"gemini", "anthropic", "anthropic_planner", "deepseek"}
 
 
 def test_builder_needs_only_its_own_key_and_reviewer_only_its_own(tmp_path: Path) -> None:
     from factory.router import build_router
 
     config, prices, log = ROOT / "config" / "roles.toml", ROOT / "config" / "prices.toml", tmp_path / "c.csv"
-    builder_keys = {"DEEPSEEK_API_KEY": "x"}
+    builder_keys = {"GEMINI_API_KEY": "x"}
     reviewer_keys = {"ANTHROPIC_API_KEY": "y"}
     assert build_router(config, prices, log, environ=builder_keys, only_role="builder").model_of(
         "builder"
