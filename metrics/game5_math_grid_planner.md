@@ -54,7 +54,7 @@ The reviewer (Claude Haiku 5.5) answered REQUEST CHANGES on three of the four bu
 - #120: five doubts about the solver. All five match the spec's Solver section.
 - #122: said a key could crash the game. No such path exists: the cursor is in range, and the same-operator case is skipped before `apply`.
 
-In each case the reviewer said itself that the spec and the test files were not in its context. #121 got APPROVE with three minor notes. Reading: the reviewer judges only what it is shown. A likely fix is to include the spec in its context; that is not done. Note that PR #119 and #122 were merged while the reviewer comment was open, after the check above; the human gate worked, but the reviewer was not what protected the code, the tests were.
+In each case the reviewer said itself that the spec and the test files were not in its context. #121 got APPROVE with three minor notes. Reading: the reviewer judges only what it is shown. A likely fix is to include the spec in its context; that is not done. Timing: for #119 I checked the spec before the human merged. For #122 the human merged first, and I checked the crash claim afterwards. In both cases the green tests and CI, not the reviewer, are what protected the code.
 
 ## Honest limits
 
