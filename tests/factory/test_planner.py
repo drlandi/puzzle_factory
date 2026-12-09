@@ -197,6 +197,28 @@ def test_unusable_mutants_text_is_reported(tmp_path: Path) -> None:
         run_plan(router, "A game.", ROOT, ref="plan-1")
 
 
+def test_unreadable_spec_reply_shows_what_the_model_said(tmp_path: Path) -> None:
+    reply = "Here is my plan in prose, no file blocks. " + "x" * 2000 + " THE-END"
+    router, _ = make_router(tmp_path / "costs.csv", [reply])
+    with pytest.raises(PlannerError) as caught:
+        run_plan(router, "A game.", ROOT, ref="plan-1")
+    message = str(caught.value)
+    assert "reply excerpt" in message and "Here is my plan in prose" in message
+    assert (
+        "THE-END" in message
+        and "characters left out" in message
+        and "files it did return: none" in message
+    )
+
+
+def test_missing_files_in_a_later_step_show_the_reply_too(tmp_path: Path) -> None:
+    replies = [spec_reply(), block("reference/rules.py.txt", "# only one file")]
+    router, _ = make_router(tmp_path / "costs.csv", replies)
+    with pytest.raises(PlannerError) as caught:
+        run_plan(router, "A game.", ROOT, ref="plan-1")
+    assert "files it did return: reference/rules.py.txt" in str(caught.value)
+
+
 def test_empty_reply_points_at_the_output_limit(tmp_path: Path) -> None:
     router, _ = make_router(tmp_path / "costs.csv", ["   "])
     with pytest.raises(PlannerError, match="max_output_tokens"):

@@ -122,10 +122,20 @@ def ask(router: Router, run: PlanRun, prompt: str, *, ref: str) -> str:
     return done.text
 
 
-def need(blocks: dict[str, str], paths: list[str], step: str) -> None:
+def excerpt(text: str, head: int = 700, tail: int = 300) -> str:
+    """The start and the end of a model reply, for error messages (the full reply is not logged)."""
+    if len(text) <= head + tail:
+        return text
+    return f"{text[:head]}\n[... {len(text) - head - tail} characters left out ...]\n{text[-tail:]}"
+
+
+def need(blocks: dict[str, str], paths: list[str], step: str, text: str = "") -> None:
     missing = [p for p in paths if p not in blocks]
     if missing:
-        raise PlannerError(f"the {step} step did not return these files: {', '.join(missing)}")
+        raise PlannerError(
+            f"the {step} step did not return these files: {', '.join(missing)}\n"
+            f"files it did return: {', '.join(blocks) or 'none'}\n--- reply excerpt ---\n{excerpt(text)}"
+        )
 
 
 def check_issues(issues: dict[str, str], plan: Plan, root: Path) -> list[str]:
@@ -207,7 +217,8 @@ def run_plan(
     spec_paths = [p for p in blocks if SPEC_PATH_RE.fullmatch(p)]
     if len(spec_paths) != 1 or "decisions.md" not in blocks:
         raise PlannerError(
-            "the spec step must return one games/<name>/GAME_SPEC.md and decisions.md"
+            "the spec step must return one games/<name>/GAME_SPEC.md and decisions.md\n"
+            f"files it did return: {', '.join(blocks) or 'none'}\n--- reply excerpt ---\n{excerpt(text)}"
         )
     match = SPEC_PATH_RE.fullmatch(spec_paths[0])
     assert match is not None
@@ -238,7 +249,7 @@ def run_plan(
         ref=ref,
     )
     blocks = parse_blocks(text)
-    need(blocks, [f"reference/{n}" for n in REFERENCE_FILES], "reference")
+    need(blocks, [f"reference/{n}" for n in REFERENCE_FILES], "reference", text)
     reference = {n: blocks[f"reference/{n}"] for n in REFERENCE_FILES}
 
     # 3. tests and levels (the reference is NOT shown)
@@ -256,7 +267,7 @@ def run_plan(
         ref=ref,
     )
     blocks = parse_blocks(text)
-    need(blocks, [f"tests/{n}" for n in TEST_FILES] + ["levels/index.txt"], "tests")
+    need(blocks, [f"tests/{n}" for n in TEST_FILES] + ["levels/index.txt"], "tests", text)
     tests = {n: blocks[f"tests/{n}"] for n in TEST_FILES}
     levels = {p.removeprefix("levels/"): b for p, b in blocks.items() if p.startswith("levels/")}
     bad_names = [n for n in levels if not LEVEL_FILE_RE.fullmatch(n)]
@@ -278,7 +289,7 @@ def run_plan(
         ref=ref,
     )
     blocks = parse_blocks(text)
-    need(blocks, ["mutants.txt"], "mutants")
+    need(blocks, ["mutants.txt"], "mutants", text)
     try:
         mutants: list[Mutant] = parse_mutants_text(blocks["mutants.txt"])
     except ValueError as error:
@@ -304,7 +315,7 @@ def run_plan(
         ref=ref,
     )
     blocks = parse_blocks(text)
-    need(blocks, list(ISSUE_FILES), "issues")
+    need(blocks, list(ISSUE_FILES), "issues", text)
     run.issues = {p: blocks[p] for p in ISSUE_FILES}
 
     # validation, with at most `repair_rounds` repair calls

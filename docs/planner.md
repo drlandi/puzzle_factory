@@ -94,3 +94,9 @@ Each failure below was a problem in the plumbing around the planner, found only 
 | 3 | failed in 19 s | $0.00 | Sonnet 5.5 rejects `thinking: disabled` (HTTP 400); `between_tools` is the lowest setting there (PR #88). |
 | 4 | failed at step 4 | about $0.32 | Steps 1 to 3 worked. The mutants step wrote JSON with an escaping mistake inside code strings. The mutants step now uses a plain-text format (`@@@ MUTANT` / `@@@ OLD` / `@@@ NEW` / `@@@ END`) that needs no escaping. Lesson: never ask a model to escape code by hand. |
 | 5 | ran to the end, validation FAILED (draft PR #90, not merged) | $0.51 | First complete run (6 calls, 1 repair round). The tests and the reference disagreed in 4 places: the level index listed 5 of 7 level files, one level was labelled 9 empty cells but really has 6, `count_solutions` was read differently by test and reference, and the frame had a one-character spacing difference. One repair round was not enough, and `pytest -x` showed it only one failure at a time. Fix: up to 3 repair rounds, and the repair call now sees all failing tests at once. |
+
+## Game 5 runs (the human's own sentence)
+
+| Run | Result | Cost | Cause and fix |
+|---|---|---|---|
+| 7 | failed at the 1st call, after about 1 minute | $0.063 | The spec step returned a reply that was not one `GAME_SPEC.md` plus `decisions.md`, and not `REFUSE:`. The planner did not log what the model had said, so the cause was unknown. Fix: every step error now shows the file names the model returned and an excerpt of the reply (start and end). |
