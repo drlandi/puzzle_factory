@@ -60,7 +60,7 @@ Builder total $0.017. Reviewer (Claude Haiku) on this game's PRs: $0.019. Game c
 - The 4 builder pieces were not compared across builders. A fair comparison needs the same issues given to both.
 - The human still starts the planner, reads the decisions and the spec, merges the plan, labels each issue and merges each piece. The human effort did not go to zero. It moved from writing the judges to reading them.
 - From the first planner run to the last merge: about 5 hours of wall clock, including factory debugging, the pause for Anthropic credit, the Google outage and builder retries.
-- At the time of writing, the finished game had passed all automatic checks but had not yet been played by hand.
+- Play test by the human (2026-12-09, Codespace terminal): played by hand through level 4 of 7; every next level appeared and nothing looked or felt wrong. Levels 5 to 7 were not played. Only the missing game title above the grid was noticed by me (known small gap, not covered by the tests).
 
 ## Changes to the factory made during this game (all merged)
 
