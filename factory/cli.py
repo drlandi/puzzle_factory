@@ -20,7 +20,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from .builder import IssueError, parse_issue, report, run_build
+from .builder import FALLBACK_ROLE, IssueError, parse_issue, report, run_build
 from .errors import BudgetExceededError, FactoryError, RunLimitExceededError
 from .planner import PlannerError, run_plan, summary, write_plan
 from .router import Completion, Router, build_router
@@ -90,12 +90,19 @@ def run_code_command(args: argparse.Namespace, router: Router | None) -> int:
     """`code`: build files for an approved issue. Exit 0 all checks passed, 1 checks failed."""
     try:
         spec = parse_issue(args.input.read_text(encoding="utf-8", errors="replace"))
-        active = router or build_router(args.config, args.prices, args.cost_log, only_role="builder")
+        active = router or build_router(
+            args.config,
+            args.prices,
+            args.cost_log,
+            only_role="builder",
+            optional_roles=(FALLBACK_ROLE,),
+        )
         model = active.model_of("builder")
         result = run_build(active, spec, args.repo, ref=args.ref)
     except (BudgetExceededError, RunLimitExceededError) as error:
         args.output.write_text(
-            f"**The factory refused to call a model:** {error}\n\nNo money was spent.\n", encoding="utf-8"
+            f"**The factory refused to call a model:** {error}\n\nNo money was spent.\n",
+            encoding="utf-8",
         )
         return EXIT_REFUSED
     except (FactoryError, IssueError, OSError) as error:
@@ -113,7 +120,9 @@ def run_plan_command(args: argparse.Namespace, router: Router | None) -> int:
     """
     try:
         sentence = args.input.read_text(encoding="utf-8", errors="replace")
-        active = router or build_router(args.config, args.prices, args.cost_log, only_role="planner")
+        active = router or build_router(
+            args.config, args.prices, args.cost_log, only_role="planner"
+        )
         model = active.model_of("planner")
         result = run_plan(active, sentence, args.repo, ref=args.ref)
     except (BudgetExceededError, RunLimitExceededError) as error:
@@ -141,9 +150,15 @@ def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int
     parser.add_argument("--input", type=Path, help="required for review and build")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--cost-log", required=True, type=Path)
-    parser.add_argument("--repo", type=Path, default=ROOT, help="code and plan only: working tree to write into")
-    parser.add_argument("--role", help="role to call (default: smoke, reviewer or builder by command)")
-    parser.add_argument("--system-file", type=Path, help="review only: use this text as the system prompt")
+    parser.add_argument(
+        "--repo", type=Path, default=ROOT, help="code and plan only: working tree to write into"
+    )
+    parser.add_argument(
+        "--role", help="role to call (default: smoke, reviewer or builder by command)"
+    )
+    parser.add_argument(
+        "--system-file", type=Path, help="review only: use this text as the system prompt"
+    )
     parser.add_argument("--config", type=Path, default=ROOT / "config" / "roles.toml")
     parser.add_argument("--prices", type=Path, default=ROOT / "config" / "prices.toml")
     args = parser.parse_args(argv)
@@ -158,7 +173,9 @@ def main(argv: Sequence[str] | None = None, router: Router | None = None) -> int
 
     try:
         active = router or build_router(
-            args.config, args.prices, args.cost_log,
+            args.config,
+            args.prices,
+            args.cost_log,
             only_role=role,
         )
         system = args.system_file.read_text(encoding="utf-8") if args.system_file else None

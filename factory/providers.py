@@ -65,6 +65,11 @@ RETRY_CODES = frozenset({429, 500, 502, 503, 504, 529})  # "try again later" ans
 RETRY_DELAYS = (10.0, 30.0, 60.0, 120.0)  # seconds to wait before each retry
 
 
+def is_temporary(error: Exception) -> bool:
+    """True for a "try again later" answer of the server (see RETRY_CODES); never for a timeout."""
+    return any(str(error).startswith(f"HTTP {code} ") for code in RETRY_CODES)
+
+
 def with_retries(
     post: HttpPost,
     delays: tuple[float, ...] = RETRY_DELAYS,
@@ -81,7 +86,7 @@ def with_retries(
             try:
                 return post(url, headers, body, timeout)
             except ProviderError as error:
-                if not any(str(error).startswith(f"HTTP {code} ") for code in RETRY_CODES):
+                if not is_temporary(error):
                     raise
                 print(f"{str(error)[:60]}... retrying in {wait:.0f} s", file=sys.stderr, flush=True)
                 sleep(wait)

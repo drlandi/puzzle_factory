@@ -24,6 +24,7 @@ from .router import Router
 ALLOWED_PREFIXES = ("engine/", "games/", "generators/")
 PROTECTED = ("engine/base.py",)
 MAX_ATTEMPTS = 3
+FALLBACK_ROLE = "builder_fallback"  # used only when the builder's provider stays unavailable
 CHECK_TIMEOUT_SECONDS = 120
 MAX_CONTEXT_CHARS = 20_000  # per context file
 MAX_FEEDBACK_CHARS = 3_000
@@ -61,6 +62,9 @@ class Attempt:
     input_tokens: int
     output_tokens: int
     problem: str  # empty when this attempt passed every check
+    model: str = (
+        ""  # the model that answered (the fallback's name when the builder was unavailable)
+    )
 
 
 @dataclass
@@ -127,13 +131,19 @@ def build_prompt(spec: IssueSpec, root: Path, previous: dict[str, str] | None,
                  feedback: str | None) -> str:  # fmt: skip
     parts = [f"## Issue\n\n{spec.text}\n"]
     for rel in spec.context_files:
-        parts.append(f"\n## Context file: {rel}\n```\n{read_repo_file(root, rel, MAX_CONTEXT_CHARS)}```\n")
+        parts.append(
+            f"\n## Context file: {rel}\n```\n{read_repo_file(root, rel, MAX_CONTEXT_CHARS)}```\n"
+        )
     for rel in spec.test_files:
-        parts.append(f"\n## Test that must pass: {rel}\n```python\n{read_repo_file(root, rel, MAX_CONTEXT_CHARS)}```\n")
+        parts.append(
+            f"\n## Test that must pass: {rel}\n```python\n{read_repo_file(root, rel, MAX_CONTEXT_CHARS)}```\n"
+        )
     if previous is not None:
         for rel, code in previous.items():
             parts.append(f"\n## Your previous version of {rel}\n```python\n{code}```\n")
-        parts.append(f"\n## Result of the checks on it\n```\n{(feedback or '')[:MAX_FEEDBACK_CHARS]}\n```\nFix the problems.\n")
+        parts.append(
+            f"\n## Result of the checks on it\n```\n{(feedback or '')[:MAX_FEEDBACK_CHARS]}\n```\nFix the problems.\n"
+        )
     names = ", ".join(spec.write_files)
     parts.append(
         "\n## Output format\nFor EACH of these files: " + names + "\n"
@@ -147,7 +157,9 @@ def parse_reply(reply: str, spec: IssueSpec) -> tuple[dict[str, str], str]:
     """Return (files found, problem text). Problem is empty when every requested file is present."""
     files: dict[str, str] = {}
     unexpected: list[str] = []
-    for match in re.finditer(r"FILE:\s*`?(\S+?)`?[ \t]*\n```[a-zA-Z]*[ \t]*\n(.*?)```", reply, re.DOTALL):
+    for match in re.finditer(
+        r"FILE:\s*`?(\S+?)`?[ \t]*\n```[a-zA-Z]*[ \t]*\n(.*?)```", reply, re.DOTALL
+    ):
         path, body = match.group(1), match.group(2)
         if path in spec.write_files:
             files[path] = body
@@ -156,7 +168,9 @@ def parse_reply(reply: str, spec: IssueSpec) -> tuple[dict[str, str], str]:
     problems = []
     missing = [p for p in spec.write_files if p not in files]
     if missing:
-        problems.append("missing files (use `FILE: <path>` then a fenced block): " + ", ".join(missing))
+        problems.append(
+            "missing files (use `FILE: <path>` then a fenced block): " + ", ".join(missing)
+        )
     if unexpected:
         problems.append("ignored files you may not write: " + ", ".join(unexpected))
     return files, "; ".join(problems)
@@ -188,10 +202,16 @@ def run_checks(spec: IssueSpec, root: Path) -> str:
         ("pytest", [py, "-m", "pytest", "-q", "-x", "--no-header", *spec.test_files]),
     ):
         code, output = run_cmd(args, root)
-        if name == "pytest" and code == 0 and (
-            "skipped" in output or "xfailed" in output or "passed" not in output
+        if (
+            name == "pytest"
+            and code == 0
+            and ("skipped" in output or "xfailed" in output or "passed" not in output)
         ):
-            code, output = 1, "tests were skipped, expected-to-fail, or none ran (is the module name right?)\n" + output
+            code, output = (
+                1,
+                "tests were skipped, expected-to-fail, or none ran (is the module name right?)\n"
+                + output,
+            )
         if code != 0:
             problems.append(f"{name} failed:\n{output.strip()[-MAX_FEEDBACK_CHARS:]}")
     return "\n\n".join(problems)
@@ -204,8 +224,10 @@ def run_build(router: Router, spec: IssueSpec, root: Path, *, ref: str,
     previous: dict[str, str] | None = None
     feedback: str | None = None
     for number in range(1, max_attempts + 1):
-        done = router.call("builder", build_prompt(spec, root, previous, feedback), ref=ref,
-                           system=BUILD_CODE_SYSTEM)  # fmt: skip
+        done = router.call_with_fallback(
+            "builder", FALLBACK_ROLE, build_prompt(spec, root, previous, feedback), ref=ref,
+            system=BUILD_CODE_SYSTEM,
+        )  # fmt: skip
         files, problem = parse_reply(done.text, spec)
         if not problem:
             for rel, body in files.items():
@@ -217,7 +239,9 @@ def run_build(router: Router, spec: IssueSpec, root: Path, *, ref: str,
             # ruff may have autofixed: remember the file as it is on disk
             files = {rel: (root / rel).read_text(encoding="utf-8") for rel in files}
         result.attempts.append(
-            Attempt(number, done.cost_usd, done.input_tokens, done.output_tokens, problem)
+            Attempt(
+                number, done.cost_usd, done.input_tokens, done.output_tokens, problem, done.model
+            )
         )
         if not problem:
             result.passed = True
@@ -228,25 +252,39 @@ def run_build(router: Router, spec: IssueSpec, root: Path, *, ref: str,
 
 def report(spec: IssueSpec, result: BuildResult, model: str) -> str:
     """Markdown for the PR body: plain facts, including failures and cost."""
-    verdict = "ALL CHECKS PASSED" if result.passed else "CHECKS STILL FAILING (draft PR, needs a human)"
+    verdict = (
+        "ALL CHECKS PASSED" if result.passed else "CHECKS STILL FAILING (draft PR, needs a human)"
+    )
     files = ", ".join(f"`{p}`" for p in result.written) or "none"
+    fallback = any(a.model and a.model != model for a in result.attempts)
+    if fallback:
+        counts: dict[str, int] = {}
+        for a in result.attempts:
+            counts[a.model or model] = counts.get(a.model or model, 0) + 1
+        used = ", ".join(f"`{m}` x{n}" for m, n in counts.items())
+        who = (
+            f"Models used: {used}. **FALLBACK:** the configured builder `{model}` was unavailable "
+            "(a temporary server error, still there after the retries), so the fallback model answered."
+        )
+    else:
+        who = f"Model: `{model}`."
     lines = [
         f"**Builder result: {verdict}**",
         "",
-        (
-            f"Model: `{model}`. Attempts: {len(result.attempts)} of {MAX_ATTEMPTS}. "
-            f"Total cost: ${result.cost_usd}."
-        ),
+        f"{who} Attempts: {len(result.attempts)} of {MAX_ATTEMPTS}. Total cost: ${result.cost_usd}.",
         "",
         f"Files: {files}",
         "",
-        "| attempt | tokens in/out | cost | result |",
-        "|---|---|---|---|",
+        "| attempt | model | tokens in/out | cost | result |"
+        if fallback
+        else "| attempt | tokens in/out | cost | result |",
+        "|---|---|---|---|---|" if fallback else "|---|---|---|---|",
     ]
     for a in result.attempts:
         first = a.problem.splitlines()[0] if a.problem else "passed"
+        shown = f"{a.model or model} | " if fallback else ""
         lines.append(
-            f"| {a.number} | {a.input_tokens}/{a.output_tokens} | ${a.cost_usd} | {first[:80]} |"
+            f"| {a.number} | {shown}{a.input_tokens}/{a.output_tokens} | ${a.cost_usd} | {first[:80]} |"
         )
     lines += [
         "",
