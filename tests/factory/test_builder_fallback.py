@@ -90,7 +90,7 @@ def test_build_router_skips_fallback_whose_key_is_missing(tmp_path: Path) -> Non
         ROOT / "config" / "roles.toml",
         ROOT / "config" / "prices.toml",
         tmp_path / "c.csv",
-        environ={"GEMINI_API_KEY": "x"},
+        environ={"DEEPSEEK_API_KEY": "x"},
         only_role="builder",
         optional_roles=(FALLBACK_ROLE,),
     )

@@ -48,20 +48,23 @@ disable_thinking = true   # DeepSeek flash otherwise burns its whole output cap 
 # Back to Gemini on 2026-12-09 after a temporary DeepSeek exception (2026-12-08): Google answered
 # "503 high demand" for over an hour on every call (builder run for issue #93). Latin square (game 4) pieces
 # #93 to #96 were built by DeepSeek flash; see metrics/game4_latin_square_planner.md.
+# 2026-12-09: builder swapped from gemini-3.1-flash-lite to deepseek-flash. Gemini Flash-Lite failed the
+# math_grid rules piece in 3 runs in a row (9 attempts, 3 draft PRs: #115, #116, #117; the strict tests caught
+# real bugs). DeepSeek passed 4 of 4 pieces for latin_square (not a fair comparison, see its metrics file).
 [roles.builder]
-provider = "gemini"
-model = "gemini-3.1-flash-lite"
-family = "google"
-max_output_tokens = 8192
-
-# Used ONLY when the builder's provider stays unavailable after its retries (temporary server errors such as
-# Gemini's "503 high demand", seen on 2026-12-08 and 2026-12-09). The builder PR says which model answered.
-# A real mistake (400, bad key) or a timeout is never rerouted here.
-[roles.builder_fallback]
 provider = "deepseek"
 model = "deepseek-flash"
 family = "deepseek"
 max_output_tokens = 12000
+
+# Used ONLY when the builder's provider stays unavailable after its retries (temporary server errors such as
+# 503 "high demand", seen on Gemini on 2026-12-08 and 2026-12-09). The builder PR says which model answered.
+# A real mistake (400, bad key) or a timeout is never rerouted here.
+[roles.builder_fallback]
+provider = "gemini"
+model = "gemini-3.1-flash-lite"
+family = "google"
+max_output_tokens = 8192
 
 [roles.reviewer]
 provider = "anthropic"
