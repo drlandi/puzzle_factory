@@ -53,6 +53,13 @@ ISSUE_FILES = (
     "issues/04_session.md",
 )
 
+FORMAT_NOTE = (
+    "\n\nIMPORTANT: your previous reply to this request could not be read, because it was not in the "
+    "required format. Reply again with the complete answer. Put every `=== FILE: path ===` marker, every "
+    "`=== END FILE ===` marker and every single line of every file on its own line, using normal line "
+    "breaks. Never join lines with spaces."
+)
+
 PLANNER_SYSTEM = (
     "You are a meticulous software designer and test author. You follow the requested output format "
     "exactly. You never write anything outside the requested file blocks."
@@ -75,6 +82,7 @@ class PlanRun:
     validation: ValidationResult | None = None
     completions: list[Completion] = field(default_factory=list)
     repair_rounds: int = 0
+    format_retries: int = 0  # times a step reply could not be read and was asked for again
 
     @property
     def cost(self) -> Decimal:
@@ -124,9 +132,13 @@ def ask(router: Router, run: PlanRun, prompt: str, *, ref: str) -> str:
 
 def excerpt(text: str, head: int = 700, tail: int = 300) -> str:
     """The start and the end of a model reply, for error messages (the full reply is not logged)."""
+    facts = (
+        f"{len(text)} characters, {text.count(chr(10))} line breaks, {text.count(chr(13))} carriage returns; "
+        f"starts with {text[:100]!r}\n"
+    )
     if len(text) <= head + tail:
-        return text
-    return f"{text[:head]}\n[... {len(text) - head - tail} characters left out ...]\n{text[-tail:]}"
+        return facts + text
+    return f"{facts}{text[:head]}\n[... {len(text) - head - tail} characters left out ...]\n{text[-tail:]}"
 
 
 def need(blocks: dict[str, str], paths: list[str], step: str, text: str = "") -> None:
@@ -200,26 +212,28 @@ def run_plan(
     engine_base = (root / "engine" / "base.py").read_text(encoding="utf-8")
     engine_search = (root / "engine" / "search.py").read_text(encoding="utf-8")
 
-    # 1. spec (or refusal)
-    text = ask(
-        router,
-        run,
-        render_prompt(
-            read_prompt("planner_spec.txt", root),
-            {"example_spec": example_spec, "engine_base": engine_base, "sentence": sentence},
-        ),
-        ref=ref,
+    # 1. spec (or refusal); one more try if the reply cannot be read
+    spec_prompt = render_prompt(
+        read_prompt("planner_spec.txt", root),
+        {"example_spec": example_spec, "engine_base": engine_base, "sentence": sentence},
     )
-    if text.lstrip().startswith("REFUSE:"):
-        run.refused = text.strip().removeprefix("REFUSE:").strip()
-        return run
-    blocks = parse_blocks(text)
-    spec_paths = [p for p in blocks if SPEC_PATH_RE.fullmatch(p)]
-    if len(spec_paths) != 1 or "decisions.md" not in blocks:
-        raise PlannerError(
-            "the spec step must return one games/<name>/GAME_SPEC.md and decisions.md\n"
-            f"files it did return: {', '.join(blocks) or 'none'}\n--- reply excerpt ---\n{excerpt(text)}"
-        )
+    for attempt in (1, 2):
+        text = ask(router, run, spec_prompt + (FORMAT_NOTE if attempt == 2 else ""), ref=ref)
+        if text.lstrip().startswith("REFUSE:"):
+            run.refused = text.strip().removeprefix("REFUSE:").strip()
+            return run
+        blocks = parse_blocks(text)
+        spec_paths = [p for p in blocks if SPEC_PATH_RE.fullmatch(p)]
+        if len(spec_paths) == 1 and "decisions.md" in blocks:
+            break
+        if attempt == 2:
+            raise PlannerError(
+                "the spec step must return one games/<name>/GAME_SPEC.md and decisions.md "
+                "(asked twice)\n"
+                f"files it did return: {', '.join(blocks) or 'none'}\n"
+                f"--- reply excerpt ---\n{excerpt(text)}"
+            )
+        run.format_retries += 1
     match = SPEC_PATH_RE.fullmatch(spec_paths[0])
     assert match is not None
     name = match.group(1)
@@ -392,7 +406,8 @@ def summary(run: PlanRun, model: str) -> str:
             + "\n"
         )
     lines.append(
-        f"Game name chosen: `{run.name}`. Model: `{model}`. Repair rounds used: {run.repair_rounds}."
+        f"Game name chosen: `{run.name}`. Model: `{model}`. Repair rounds used: {run.repair_rounds}. "
+        f"Format retries (a reply could not be read and was asked for again): {run.format_retries}."
     )
     verdict = "VALIDATION PASSED" if run.ok else "VALIDATION FAILED (draft: needs a human)"
     lines += ["", f"## {verdict}", ""]
