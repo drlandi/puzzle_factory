@@ -62,7 +62,8 @@ FORMAT_NOTE = (
 
 PLANNER_SYSTEM = (
     "You are a meticulous software designer and test author. You follow the requested output format "
-    "exactly. You never write anything outside the requested file blocks."
+    "exactly. You never write anything outside the requested file blocks. Every file is written with normal "
+    "line breaks, one line of text or code per line, never joined into one long line."
 )
 
 
@@ -148,6 +149,21 @@ def need(blocks: dict[str, str], paths: list[str], step: str, text: str = "") ->
             f"the {step} step did not return these files: {', '.join(missing)}\n"
             f"files it did return: {', '.join(blocks) or 'none'}\n--- reply excerpt ---\n{excerpt(text)}"
         )
+
+
+def ask_files(
+    router: Router, run: PlanRun, prompt: str, *, ref: str, paths: list[str], step: str
+) -> dict[str, str]:
+    """Ask for file blocks. If a file is missing, ask once more with FORMAT_NOTE (counted in the run)."""
+    for attempt in (1, 2):
+        text = ask(router, run, prompt + (FORMAT_NOTE if attempt == 2 else ""), ref=ref)
+        blocks = parse_blocks(text)
+        if all(path in blocks for path in paths):
+            return blocks
+        if attempt == 1:
+            run.format_retries += 1
+    need(blocks, paths, step, text)
+    raise AssertionError("need() raises when a path is missing")  # pragma: no cover
 
 
 def check_issues(issues: dict[str, str], plan: Plan, root: Path) -> list[str]:
@@ -247,7 +263,7 @@ def run_plan(
     run.name, run.decisions = name, blocks["decisions.md"]
 
     # 2. reference
-    text = ask(
+    blocks = ask_files(
         router,
         run,
         render_prompt(
@@ -261,13 +277,13 @@ def run_plan(
             },
         ),
         ref=ref,
+        paths=[f"reference/{n}" for n in REFERENCE_FILES],
+        step="reference",
     )
-    blocks = parse_blocks(text)
-    need(blocks, [f"reference/{n}" for n in REFERENCE_FILES], "reference", text)
     reference = {n: blocks[f"reference/{n}"] for n in REFERENCE_FILES}
 
     # 3. tests and levels (the reference is NOT shown)
-    text = ask(
+    blocks = ask_files(
         router,
         run,
         render_prompt(
@@ -279,9 +295,9 @@ def run_plan(
             },
         ),
         ref=ref,
+        paths=[f"tests/{n}" for n in TEST_FILES] + ["levels/index.txt"],
+        step="tests",
     )
-    blocks = parse_blocks(text)
-    need(blocks, [f"tests/{n}" for n in TEST_FILES] + ["levels/index.txt"], "tests", text)
     tests = {n: blocks[f"tests/{n}"] for n in TEST_FILES}
     levels = {p.removeprefix("levels/"): b for p, b in blocks.items() if p.startswith("levels/")}
     bad_names = [n for n in levels if not LEVEL_FILE_RE.fullmatch(n)]
@@ -289,7 +305,7 @@ def run_plan(
         raise PlannerError(f"the tests step returned level files with unsafe names: {bad_names}")
 
     # 4. mutants
-    text = ask(
+    blocks = ask_files(
         router,
         run,
         render_prompt(
@@ -301,9 +317,9 @@ def run_plan(
             },
         ),
         ref=ref,
+        paths=["mutants.txt"],
+        step="mutants",
     )
-    blocks = parse_blocks(text)
-    need(blocks, ["mutants.txt"], "mutants", text)
     try:
         mutants: list[Mutant] = parse_mutants_text(blocks["mutants.txt"])
     except ValueError as error:
@@ -315,7 +331,7 @@ def run_plan(
     run.plan = plan
 
     # 5. issues
-    text = ask(
+    blocks = ask_files(
         router,
         run,
         render_prompt(
@@ -327,9 +343,9 @@ def run_plan(
             },
         ),
         ref=ref,
+        paths=list(ISSUE_FILES),
+        step="issues",
     )
-    blocks = parse_blocks(text)
-    need(blocks, list(ISSUE_FILES), "issues", text)
     run.issues = {p: blocks[p] for p in ISSUE_FILES}
 
     # validation, with at most `repair_rounds` repair calls
