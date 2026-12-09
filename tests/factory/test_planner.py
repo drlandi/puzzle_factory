@@ -197,17 +197,32 @@ def test_unusable_mutants_text_is_reported(tmp_path: Path) -> None:
         run_plan(router, "A game.", ROOT, ref="plan-1")
 
 
-def test_unreadable_spec_reply_shows_what_the_model_said(tmp_path: Path) -> None:
+def test_unreadable_spec_reply_twice_shows_what_the_model_said(tmp_path: Path) -> None:
     reply = "Here is my plan in prose, no file blocks. " + "x" * 2000 + " THE-END"
-    router, _ = make_router(tmp_path / "costs.csv", [reply])
+    router, provider = make_router(tmp_path / "costs.csv", [reply, reply])
     with pytest.raises(PlannerError) as caught:
         run_plan(router, "A game.", ROOT, ref="plan-1")
     message = str(caught.value)
     assert "reply excerpt" in message and "Here is my plan in prose" in message
+    assert "THE-END" in message and "characters left out" in message
+    assert "0 line breaks" in message and "files it did return: none" in message
+    assert "asked twice" in message and len(provider.prompts) == 2
+
+
+def test_spec_reply_without_line_breaks_is_asked_for_again_and_counted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(planner, "validate", passing)
+    one_line = spec_reply().replace("\n", " ")
+    router, provider = make_router(tmp_path / "costs.csv", [one_line, *happy_replies()])
+    run = run_plan(router, "A game.", ROOT, ref="plan-1")
+    assert run.format_retries == 1 and run.name
+    assert "could not be read" not in provider.prompts[0]
     assert (
-        "THE-END" in message
-        and "characters left out" in message
-        and "files it did return: none" in message
+        "could not be read" in provider.prompts[1] and "normal line breaks" in provider.prompts[1]
+    )
+    assert "Format retries (a reply could not be read and was asked for again): 1" in summary(
+        run, "m"
     )
 
 
