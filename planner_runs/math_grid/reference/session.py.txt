@@ -1,0 +1,142 @@
+from typing import Final
+
+from games.math_grid.levels import Level
+from games.math_grid.rules import MathGridGame, MathGridState
+
+_UP_KEYS: Final = ("UP", "w")
+_DOWN_KEYS: Final = ("DOWN", "s")
+_LEFT_KEYS: Final = ("LEFT", "a")
+_RIGHT_KEYS: Final = ("RIGHT", "d")
+_OP_KEYS: Final = ("+", "-", "*")
+
+
+class Session:
+    def __init__(self, levels: list[Level]) -> None:
+        if not levels:
+            raise ValueError("Empty levels list")
+        self._levels: Final = levels
+        self.level_index = 0
+        self.done = False
+        self._load_current_level()
+
+    def _load_current_level(self) -> None:
+        self._game = MathGridGame(self._levels[self.level_index].text)
+        self.state = self._game.initial_state()
+        self.moves = 0
+        self._history: list[MathGridState] = []
+        self.cursor_row = 0
+        self.cursor_slot = 0
+
+    def _solved(self) -> bool:
+        return self._game.is_won(self.state)
+
+    def _set_op(self, op: str) -> None:
+        if self._solved():
+            return
+        current = self.state.ops[self.cursor_row][self.cursor_slot]
+        if current == op:
+            return
+        move = (self.cursor_row, self.cursor_slot, op)
+        new_state = self._game.apply(self.state, move)
+        self._commit(new_state)
+
+    def _clear_op(self) -> None:
+        if self._solved():
+            return
+        current = self.state.ops[self.cursor_row][self.cursor_slot]
+        if current == "":
+            return
+        pair = list(self.state.ops[self.cursor_row])
+        pair[self.cursor_slot] = ""
+        new_ops = list(self.state.ops)
+        new_ops[self.cursor_row] = (pair[0], pair[1])
+        new_state = MathGridState(self.state.numbers, self.state.rows, tuple(new_ops))
+        self._commit(new_state)
+
+    def _commit(self, new_state: MathGridState) -> None:
+        self._history.append(self.state)
+        self.state = new_state
+        self.moves += 1
+
+    def _undo(self) -> None:
+        if not self._history:
+            return
+        self.state = self._history.pop()
+        self.moves -= 1
+
+    def _next(self) -> None:
+        if not self._solved():
+            return
+        if self.level_index < len(self._levels) - 1:
+            self.level_index += 1
+            self._load_current_level()
+        else:
+            self.done = True
+
+    def handle_key(self, key: str) -> None:
+        if self.done:
+            return
+        if key in _UP_KEYS:
+            if self.cursor_row > 0:
+                self.cursor_row -= 1
+        elif key in _DOWN_KEYS:
+            if self.cursor_row < 2:
+                self.cursor_row += 1
+        elif key in _LEFT_KEYS:
+            self.cursor_slot = 0
+        elif key in _RIGHT_KEYS:
+            self.cursor_slot = 1
+        elif key in _OP_KEYS:
+            self._set_op(key)
+        elif key == "x":
+            self._clear_op()
+        elif key == "u":
+            self._undo()
+        elif key == "r":
+            self._load_current_level()
+        elif key == "n":
+            self._next()
+        elif key == "q":
+            self.done = True
+
+    def _op_cell(self, row: int, slot: int) -> str:
+        op = self.state.ops[row][slot]
+        if op == "":
+            op = "_"
+        if row == self.cursor_row and slot == self.cursor_slot:
+            return "> " + op + " <"
+        return "[ " + op + " ]"
+
+    def _puzzle_line(self, row: int) -> str:
+        a, b, c, r = self.state.rows[row]
+        parts = [
+            f"{a:^5}",
+            self._op_cell(row, 0),
+            f"{b:^5}",
+            self._op_cell(row, 1),
+            f"{c:^5}",
+            "=",
+            f"{r:^5}",
+        ]
+        return "".join(parts).rstrip()
+
+    def _status(self) -> str:
+        if not self._solved():
+            return ""
+        if self.level_index < len(self._levels) - 1:
+            return "Solved! Press n for the next level."
+        return "Solved the last level! Press n to finish."
+
+    def frame(self) -> str:
+        level = self._levels[self.level_index]
+        title = f"Math grid - level {self.level_index + 1}/{len(self._levels)}: {level.name}"
+        number_row = "".join(f"{n:^5}" for n in self.state.numbers)
+        lines = [title, number_row]
+        for row in range(3):
+            lines.append(self._puzzle_line(row))
+        lines.append(f"Moves: {self.moves}  Best: {level.min_moves}")
+        lines.append(self._status())
+        lines.append(
+            "Keys: w/s a/d or arrows move, + - * set, x clear, u undo, r restart, q quit"
+        )
+        return "\n".join(lines)
