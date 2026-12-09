@@ -1,0 +1,162 @@
+import re
+from dataclasses import dataclass
+from typing import Final
+
+from engine.base import Game, IllegalMoveError
+
+OPS: Final = ("+", "-", "*")
+
+_INT_RE: Final = re.compile(r"-?[1-9][0-9]*|0")
+
+
+@dataclass(frozen=True)
+class MathGridState:
+    numbers: tuple[int, ...]
+    rows: tuple[tuple[int, int, int, int], ...]
+    ops: tuple[tuple[str, str], ...]
+
+
+def _apply_op(x: int, op: str, y: int) -> int:
+    if op == "+":
+        return x + y
+    if op == "-":
+        return x - y
+    return x * y
+
+
+def evaluate_row(a: int, b: int, c: int, op1: str, op2: str) -> int:
+    if op2 == "*" and op1 != "*":
+        right = b * c
+        return _apply_op(a, op1, right)
+    first = _apply_op(a, op1, b)
+    return _apply_op(first, op2, c)
+
+
+def _row_has_solution(row: tuple[int, int, int, int]) -> bool:
+    a, b, c, r = row
+    for op1 in OPS:
+        for op2 in OPS:
+            if evaluate_row(a, b, c, op1, op2) == r:
+                return True
+    return False
+
+
+def is_solvable(state: MathGridState) -> bool:
+    for row in state.rows:
+        if not _row_has_solution(row):
+            return False
+    return True
+
+
+def _parse_target(cell: str) -> int:
+    if not cell.isascii():
+        raise ValueError("Invalid target")
+    if not _INT_RE.fullmatch(cell):
+        raise ValueError("Invalid target")
+    value = int(cell)
+    if abs(value) > 99:
+        raise ValueError("Target too large")
+    return value
+
+
+def _parse_digit(cell: str) -> int:
+    if cell not in ("1", "2", "3", "4"):
+        raise ValueError("Invalid digit")
+    return int(cell)
+
+
+def _split_cells(line: str) -> list[str]:
+    cells = line.split(" ")
+    if len(cells) != 4:
+        raise ValueError("Wrong cell count")
+    for cell in cells:
+        if cell == "":
+            raise ValueError("Empty cell")
+        for ch in cell:
+            if ch.isspace():
+                raise ValueError("Whitespace in cell")
+    return cells
+
+
+def _parse_number_row(line: str) -> tuple[int, ...]:
+    cells = _split_cells(line)
+    numbers = tuple(_parse_digit(c) for c in cells)
+    if sorted(numbers) != [1, 2, 3, 4]:
+        raise ValueError("Not a permutation")
+    return numbers
+
+
+def _parse_puzzle_row(line: str) -> tuple[int, int, int, int]:
+    cells = _split_cells(line)
+    a = _parse_digit(cells[0])
+    b = _parse_digit(cells[1])
+    c = _parse_digit(cells[2])
+    if len({a, b, c}) != 3:
+        raise ValueError("Repeated number")
+    r = _parse_target(cells[3])
+    return (a, b, c, r)
+
+
+def _clean_lines(text: str) -> list[str]:
+    lines = text.split("\n")
+    while lines and lines[0] == "":
+        lines.pop(0)
+    while lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
+class MathGridGame(Game[MathGridState, tuple]):
+    def __init__(self, level_text: str) -> None:
+        self._initial: Final = self.deserialize(level_text)
+
+    def initial_state(self) -> MathGridState:
+        return self._initial
+
+    def legal_moves(self, state: MathGridState) -> list[tuple[int, int, str]]:
+        moves: list[tuple[int, int, str]] = []
+        for row in range(3):
+            for slot in range(2):
+                for op in OPS:
+                    if state.ops[row][slot] != op:
+                        moves.append((row, slot, op))
+        return moves
+
+    def apply(self, state: MathGridState, move: tuple) -> MathGridState:
+        if not isinstance(move, tuple) or len(move) != 3:
+            raise IllegalMoveError("Bad move shape")
+        row, slot, op = move
+        if type(row) is not int or type(slot) is not int or not isinstance(op, str):
+            raise IllegalMoveError("Bad move types")
+        if move not in self.legal_moves(state):
+            raise IllegalMoveError("Illegal move")
+        pair = list(state.ops[row])
+        pair[slot] = op
+        new_ops = list(state.ops)
+        new_ops[row] = (pair[0], pair[1])
+        return MathGridState(state.numbers, state.rows, tuple(new_ops))
+
+    def is_won(self, state: MathGridState) -> bool:
+        for i in range(3):
+            op1, op2 = state.ops[i]
+            if op1 == "" or op2 == "":
+                return False
+            a, b, c, r = state.rows[i]
+            if evaluate_row(a, b, c, op1, op2) != r:
+                return False
+        return True
+
+    def serialize(self, state: MathGridState) -> str:
+        lines = [" ".join(str(n) for n in state.numbers)]
+        for row in state.rows:
+            lines.append(" ".join(str(v) for v in row))
+        return "\n".join(lines)
+
+    def deserialize(self, text: str) -> MathGridState:
+        lines = _clean_lines(text)
+        if len(lines) != 4:
+            raise ValueError("Need 4 lines")
+        numbers = _parse_number_row(lines[0])
+        rows = tuple(_parse_puzzle_row(line) for line in lines[1:])
+        ops = (("", ""), ("", ""), ("", ""))
+        return MathGridState(numbers, rows, ops)

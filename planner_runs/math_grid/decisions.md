@@ -1,0 +1,12 @@
+- The request says "4 x 4 cells": I use a 4-line, 4-cell-per-line board. Line 1 is the number row (1 to 4, random order), lines 2 to 4 are three puzzle rows with 4 cells each.
+- The sentence's example `1 [2] [4] -2` is ambiguous about what is hidden. I chose: the player is shown three numbers and the result and must supply the two operators (the numbers are fixed, the operators are the unknowns). This keeps the player's task a clear, finite choice.
+- Only `+`, `-` and `*` are allowed because the request forbids division and wants integers only. Standard precedence (`*` before `+`/`-`) is used so that `1 * 2 - 4 = -2` matches the example.
+- The three numbers in a puzzle row are three distinct digits of 1..4, taken from the same set as the number row; they are fixed in the level file, not chosen by the player, to keep the solver trivial.
+- A move is one operator-cell edit (overwrite). Overwriting with the same operator is refused as illegal so every counted move changes the state.
+- Mistakes are allowed (wrong operators can be placed, overwritten, undone); the win is checked only when all six cells are filled and all three rows are correct.
+- The three rows are independent, so the solver needs no search: the minimum is always exactly 6 moves for a solvable level. This keeps it well under a second and makes `min_moves` always 6.
+- The solver returns the first working operator pair per row in a documented order as the tie rule, since several pairs can give the same result.
+- Level pack: 6 levels, first one easy (unique pair per row), later ones harder through multiplication, negative targets and more ambiguous rows. A "trivial 1 or 2 moves" level is not possible in this game because six cells must always be filled.
+- Targets are bounded to absolute value 99 and the level parser rejects `-0`, `+5` and leading zeros so there is exactly one text form per number.
+- The terminal cursor model (arrows/wasd to move, +, -, * to set, x to clear) was chosen because the game needs a typed operator in a chosen cell; `x` clear is counted as a move and undoable.
+- Cells are drawn 5 characters wide (centered) to meet the "big and easy to look at" request within a plain text terminal; the cursor cell uses `>` `<` instead of `[` `]`.
