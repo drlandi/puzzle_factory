@@ -1,6 +1,6 @@
 # Planner (game 4): design
 
-Status: built (2026-12-08), not yet run on a real sentence. Code: `factory/planner.py`, `factory/validate_plan.py`, `factory/cli.py plan`, prompts in `prompts/planner_*.txt`, workflow `.github/workflows/planner.yml`. The model steps are tested with a scripted fake model (`tests/factory/test_planner.py`); the validator was checked against the sliding puzzle, where it reproduced the hand result (17 deliberate breakages caught, 1 equivalent one flagged).
+Status: built (2026-12-08) and run on real input for game 4 (6 runs) and game 5 (4 runs); the run logs are below. Code: `factory/planner.py`, `factory/validate_plan.py`, `factory/cli.py plan`, prompts in `prompts/planner_*.txt`, workflow `.github/workflows/planner.yml`. The model steps are tested with a scripted fake model (`tests/factory/test_planner.py`); the validator was checked against the sliding puzzle, where it reproduced the hand result (17 deliberate breakages caught, 1 equivalent one flagged).
 
 How to run it: Actions tab, Planner, Run workflow, type one sentence. Needs the repository secret `ANTHROPIC_API_KEY`. The workflow only works from the default branch, so it exists after this is merged.
 
